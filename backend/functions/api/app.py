@@ -22,6 +22,7 @@ from common.languages import LANGUAGES, get_language
 from common.pipeline import PipelineStarter, StepFunctionsStarter
 from common.storage import MediaStorage, safe_filename, upload_key, validate_upload
 from common.store import Status, VideoStore
+from schemas.recipe import Recipe
 
 logger = logging.getLogger()
 logger.setLevel(logging.INFO)
@@ -161,9 +162,11 @@ def get_recipe(event: Dict[str, Any], deps: Deps) -> Dict[str, Any]:
     meta = deps.store.get_meta(vid)
     if meta["status"] != Status.COMPLETED.value:
         raise AppError("NOT_READY", f"Recipe is not ready (status: {meta['status']})", 409)
-    recipe = deps.store.get_recipe(vid)
-    if recipe is None:
+    stored = deps.store.get_recipe(vid)
+    if stored is None:
         raise NotFoundError("Recipe not found")
+    # Stored items omit null values; re-validating restores them so clients always see the full shape.
+    recipe = Recipe.model_validate(stored).model_dump(mode="json")
     transcript = deps.store.get_transcript(vid) or {}
     frames = []
     for f in (deps.store.get_frames(vid) or {}).get("frames", []):

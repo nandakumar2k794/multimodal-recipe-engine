@@ -152,10 +152,13 @@ def test_recipe_not_ready_then_ready(env):
 
     deps.store.put_transcript(vid, "hi-IN", [{"start": 1, "end": 2, "text": "घी डालो"}], "job")
     deps.store.put_frames(vid, [{"index": 0, "timestamp": 1.5, "s3Key": f"frames/{vid}/frame_000.jpg"}])
-    deps.store.put_recipe(vid, {"title": "Dal", "steps": []})
+    deps.store.put_recipe(vid, {"title": "Dal", "source_language": "hi", "output_language": "en",
+                                "ingredients": [{"name": "ghee", "quantity_status": "missing", "needs_review": True}]})
     deps.store.update_status(vid, Status.COMPLETED)
     status, body = call(deps, "GET /videos/{videoId}/recipe", video_id=vid)
     assert status == 200 and body["recipe"]["title"] == "Dal"
+    assert body["recipe"]["ingredients"][0]["quantity"] is None  # null restored for clients
+    assert body["recipe"]["steps"] == []
     assert body["transcript"]["segments"][0]["text"] == "घी डालो"
     assert "s3Key" not in body["frames"][0] and "X-Amz-Signature" in body["frames"][0]["url"]
 
