@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.aws-sam/
+samconfig.toml
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.coverage
+*.mp4
+*.mov
+*.wav
+.DS_Store

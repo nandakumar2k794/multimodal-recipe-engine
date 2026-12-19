@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Multimodal Recipe Engine (skeleton; functions and state machine are added in later tasks)
+
+Parameters:
+  BedrockModelId:
+    Type: String
+    Default: amazon.nova-2-lite-v1:0
+  BedrockInferenceGeo:
+    Type: String
+    Default: us
+    Description: Cross-region inference profile prefix (us, eu, global). Nova 2 Lite requires a profile.
+  AllowedOrigin:
+    Type: String
+    Default: http://localhost:5173
+  FrameCount:
+    Type: Number
+    Default: 12
+  MaxVideoSeconds:
+    Type: Number
+    Default: 180
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 30
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref RecipeTable
+        BUCKET_NAME: !Ref MediaBucket
+        BEDROCK_MODEL_ID: !Ref BedrockModelId
+        BEDROCK_INFERENCE_GEO: !Ref BedrockInferenceGeo
+        ALLOWED_ORIGIN: !Ref AllowedOrigin
+        FRAME_COUNT: !Ref FrameCount
+        MAX_VIDEO_SECONDS: !Ref MaxVideoSeconds
+
+Resources:
+  MediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireAfter7Days
+            Status: Enabled
+            ExpirationInDays: 7
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods: [PUT, GET]
+            AllowedOrigins: [!Ref AllowedOrigin]
+            AllowedHeaders: ['*']
+            MaxAge: 3000
+
+  RecipeTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+Outputs:
+  MediaBucketName:
+    Value: !Ref MediaBucket
+  RecipeTableName:
+    Value: !Ref RecipeTable
