@@ -14,3 +14,4 @@ __pycache__/
 *.mov
 *.wav
 .DS_Store
+recipe_raw.txt
