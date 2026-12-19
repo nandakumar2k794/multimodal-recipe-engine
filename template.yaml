@@ -19,6 +19,9 @@ Parameters:
   MaxVideoSeconds:
     Type: Number
     Default: 180
+  MaxUploadBytes:
+    Type: Number
+    Default: 209715200
 
 Globals:
   Function:
@@ -78,7 +81,53 @@ Resources:
         AttributeName: ttl
         Enabled: true
 
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [Content-Type]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: functions.api.app.handler
+      Description: REST-style API for uploads, status and recipes
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RecipeTable
+        - S3CrudPolicy:
+            BucketName: !Ref MediaBucket
+        # states:StartExecution is added together with the state machine (Day 2); STATE_MACHINE_ARN is set then.
+      Environment:
+        Variables:
+          MAX_UPLOAD_BYTES: !Ref MaxUploadBytes
+      Events:
+        CreateVideo:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: /videos}
+        StartVideo:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: POST, Path: '/videos/{videoId}/start'}
+        GetVideo:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: '/videos/{videoId}'}
+        GetRecipe:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: '/videos/{videoId}/recipe'}
+        ListLanguages:
+          Type: HttpApi
+          Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /languages}
+
 Outputs:
+  ApiUrl:
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'
   MediaBucketName:
     Value: !Ref MediaBucket
   RecipeTableName:
