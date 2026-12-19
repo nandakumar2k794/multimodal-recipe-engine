@@ -66,6 +66,14 @@ def frame_timestamps(duration_sec: float, count: int) -> List[float]:
     return [round(step * (i + 0.5), 2) for i in range(n)]
 
 
+def frame_count_for(duration_sec: float, min_frames: int, max_frames: int, interval_sec: float) -> int:
+    """Scale the number of frames with video length: about one per `interval_sec`, within [min, max]."""
+    if duration_sec <= 0:
+        return 0
+    wanted = int(-(-duration_sec // max(interval_sec, 1.0)))  # ceil
+    return max(min_frames, min(max_frames, wanted))
+
+
 def extract_audio(video: Path, out_wav: Path) -> None:
     """Mono 16 kHz PCM WAV, the format Amazon Transcribe handles best for speech."""
     result = _run([_ffmpeg(), "-y", "-v", "error", "-i", str(video), "-vn", "-ac", "1",

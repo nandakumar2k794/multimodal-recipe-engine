@@ -78,6 +78,10 @@ class MediaStorage:
                 return None
             raise
 
+    def download_file(self, key: str, path: Any) -> None:
+        """Stream an object to disk (large videos must not be held in memory)."""
+        self._s3.download_file(self.bucket, key, str(path))
+
     def get_bytes(self, key: str) -> bytes:
         return self._s3.get_object(Bucket=self.bucket, Key=key)["Body"].read()
 

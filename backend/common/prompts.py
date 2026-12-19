@@ -30,7 +30,7 @@ Hard rules:
 7. Mark "uncertain": true with a note when speech is unclear, low-confidence or unsupported by frames.
 8. Use only information present in the input. Reply with JSON only."""
 
-RECIPE_USER_SCHEMA = """Return a JSON object:
+RECIPE_USER_SCHEMA = """Write the JSON on a single line with no indentation. Include every field of the schema below for each item. Return a JSON object:
 {
   "title": <string>,
   "ingredients": [ {"name": <string>, "original_text": <string or null>, "quantity": <string or null>, "unit": <string or null>,

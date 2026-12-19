@@ -58,7 +58,7 @@ export default function UploadPage() {
     <main className="mx-auto max-w-xl px-4 py-10">
       <h1 className="text-2xl font-semibold">Multimodal Recipe Engine</h1>
       <p className="mt-2 text-stone-600">
-        Upload a short cooking video (about 2–3 minutes). We combine what is said with what is shown to build a recipe,
+        Upload a cooking video (up to about 10 minutes). We combine what is said with what is shown to build a recipe,
         and flag anything we are unsure about.
       </p>
 

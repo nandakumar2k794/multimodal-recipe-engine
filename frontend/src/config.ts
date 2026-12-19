@@ -7,5 +7,5 @@ export function apiBaseUrl(): string {
   return rawBase.replace(/\/+$/, "");
 }
 
-export const MAX_UPLOAD_BYTES = Number(import.meta.env.VITE_MAX_UPLOAD_BYTES) || 200 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = Number(import.meta.env.VITE_MAX_UPLOAD_BYTES) || 500 * 1024 * 1024;
 export const ACCEPTED_VIDEO_TYPES = ["video/mp4", "video/quicktime", "video/webm"];

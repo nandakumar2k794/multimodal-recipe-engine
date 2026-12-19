@@ -30,9 +30,11 @@ STAGE = Status.PREPROCESSING.value
 class Deps:
     store: VideoStore
     storage: MediaStorage
-    frame_count: int
+    frame_count: int  # minimum number of frames
     max_video_seconds: float
     max_upload_bytes: int
+    max_frames: int = 40
+    frame_interval_sec: float = 15.0  # aim for about one frame per this many seconds
 
 
 def build_deps() -> Deps:
@@ -41,8 +43,10 @@ def build_deps() -> Deps:
         store=VideoStore.from_env(os.environ["TABLE_NAME"], region),
         storage=MediaStorage(os.environ["BUCKET_NAME"], region=region),
         frame_count=int(os.environ.get("FRAME_COUNT", "12")),
-        max_video_seconds=float(os.environ.get("MAX_VIDEO_SECONDS", "180")),
-        max_upload_bytes=int(os.environ.get("MAX_UPLOAD_BYTES", str(200 * 1024 * 1024))),
+        max_video_seconds=float(os.environ.get("MAX_VIDEO_SECONDS", "720")),
+        max_upload_bytes=int(os.environ.get("MAX_UPLOAD_BYTES", str(500 * 1024 * 1024))),
+        max_frames=int(os.environ.get("MAX_FRAMES", "40")),
+        frame_interval_sec=float(os.environ.get("FRAME_INTERVAL_SEC", "15")),
     )
 
 
@@ -60,7 +64,7 @@ def process(event: Dict[str, Any], deps: Deps, workdir: Optional[Path] = None) -
     with tempfile.TemporaryDirectory(dir=workdir) as tmp:
         tmpdir = Path(tmp)
         video = tmpdir / "video"
-        video.write_bytes(deps.storage.get_bytes(meta["s3Key"]))
+        deps.storage.download_file(meta["s3Key"], video)
 
         info = media.probe(video)
         if not info.has_video:
@@ -73,7 +77,8 @@ def process(event: Dict[str, Any], deps: Deps, workdir: Optional[Path] = None) -
 
         wav = tmpdir / "audio.wav"
         media.extract_audio(video, wav)
-        timestamps = media.frame_timestamps(info.duration_sec, deps.frame_count)
+        count = media.frame_count_for(info.duration_sec, deps.frame_count, deps.max_frames, deps.frame_interval_sec)
+        timestamps = media.frame_timestamps(info.duration_sec, count)
         frame_paths = media.extract_frames(video, timestamps, tmpdir / "frames")
 
         a_key = audio_key(video_id)

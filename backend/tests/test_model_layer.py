@@ -180,3 +180,49 @@ def test_guardrails_fix_timestamps_and_flag_unmatched_original_text():
     assert (s2.start_sec, s2.end_sec) == (5.0, 7.0)  # swapped, not invented
     assert s3.end_sec == 8.0 and s3.uncertain and "verbatim" in s3.uncertainty_note
     assert any("Step 3" in w and "original text" in w for w in out.warnings)
+
+
+# ---- long recipes: truncation and compact output -----------------------------------
+class Sequenced(ModelClient):
+    def __init__(self, responses):
+        self.responses, self.requests = list(responses), []
+
+    def generate(self, request):
+        self.requests.append(request)
+        return self.responses.pop(0)
+
+
+def test_truncated_reply_is_retried_compactly_with_more_room():
+    cut = ModelResponse(text='{"title":"t","steps":[{"order":1,"instruction":"x"', stop_reason="max_tokens")
+    ok = ModelResponse(text='{"title":"t","steps":[{"order":1,"instruction":"Add salt."}]}', stop_reason="end_turn")
+    model = Sequenced([cut, ok])
+    ai = RecipeAI(model, recipe_max_tokens=1000)
+    recipe = ai.generate_recipe([TranscriptSegment(start=0, end=2, text="add salt")], [], "en", "en")
+    assert recipe.steps[0].instruction == "Add salt."
+    assert [r.max_tokens for r in model.requests] == [1000, 2000]
+    retry_text = model.requests[1].parts[-1].text
+    assert "cut off" in retry_text and "compactly" in retry_text and "omit" not in retry_text.lower()
+
+
+def test_truncated_twice_fails_clearly():
+    cut = ModelResponse(text='{"title":', stop_reason="max_tokens")
+    with pytest.raises(ModelOutputError) as exc:
+        RecipeAI(Sequenced([cut, cut])).generate_recipe([], [], "en", "en")
+    assert "cut off" in str(exc.value)
+
+
+def test_compact_reply_with_omitted_fields_stays_safe():
+    reply = '{"title":"t","ingredients":[{"name":"ghee"},{"name":"salt","quantity":"2","unit":"tsp","quantity_status":"stated","quantity_evidence":"two tsp"}],"steps":[{"order":1,"instruction":"Add ghee."}]}'
+    segs = [TranscriptSegment(start=0, end=2, text="add ghee and salt")]
+    recipe = RecipeAI(FakeClient([reply])).generate_recipe(segs, [], "en", "en")
+    ghee, salt = recipe.ingredients
+    assert ghee.quantity is None and ghee.quantity_status == "missing" and ghee.needs_review
+    assert salt.quantity is None and salt.needs_review  # quote "two tsp" is not in the transcript, so it is removed
+    assert recipe.steps[0].alignment == "speech_only" and recipe.steps[0].uncertain is False
+
+
+def test_prompt_asks_for_compact_json():
+    from common import prompts
+    assert "single line" in prompts.RECIPE_USER_SCHEMA
+    # Telling the model to omit fields made it drop key names (e.g. "instruction") on a real 5-minute video.
+    assert "omit" not in prompts.RECIPE_USER_SCHEMA.lower()

@@ -88,7 +88,7 @@ class BedrockConverseClient(ModelClient):
             client = boto3.client(
                 "bedrock-runtime",
                 region_name=settings.region,
-                config=Config(retries={"max_attempts": 5, "mode": "adaptive"}, read_timeout=120),
+                config=Config(retries={"max_attempts": 5, "mode": "adaptive"}, read_timeout=300),
             )
         self._client = client
 

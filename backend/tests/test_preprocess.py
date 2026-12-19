@@ -130,3 +130,24 @@ def test_process_oversized_upload(deps, clips):
     with pytest.raises(AppError) as exc:
         process({"videoId": vid}, deps)
     assert exc.value.code == "FILE_TOO_LARGE"
+
+
+# ---- longer videos ---------------------------------------------------------------
+def test_frame_count_for_scales_with_duration():
+    f = media.frame_count_for
+    assert f(60, 12, 40, 15) == 12      # short video: the minimum applies
+    assert f(300, 12, 40, 15) == 20     # 5 minutes: about one per 15 s
+    assert f(600, 12, 40, 15) == 40     # 10 minutes
+    assert f(1800, 12, 40, 15) == 40    # capped
+    assert f(0, 12, 40, 15) == 0
+
+
+def test_longer_video_gets_more_frames(deps, tmp_path):
+    clip = _make(tmp_path / "long.mp4", 60)
+    deps.max_video_seconds = 120
+    deps.frame_count, deps.max_frames, deps.frame_interval_sec = 2, 10, 10
+    vid = _upload(deps, clip)
+    out = process({"videoId": vid}, deps)
+    assert out["frameCount"] == 6 and 59 < out["durationSec"] < 61
+    stamps = [f["timestamp"] for f in deps.store.get_frames(vid)["frames"]]
+    assert stamps == sorted(stamps) and stamps[0] == 5.0 and stamps[-1] == 55.0  # evenly spread over the whole video

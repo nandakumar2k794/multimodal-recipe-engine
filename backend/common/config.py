@@ -18,7 +18,7 @@ class ModelSettings:
     inference_profile_id: Optional[str] = None  # full override, wins over geo
     max_frames_per_call: int = 6
     frame_max_tokens: int = 2048
-    recipe_max_tokens: int = 4096
+    recipe_max_tokens: int = 16384
 
     @classmethod
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> "ModelSettings":
@@ -35,5 +35,5 @@ class ModelSettings:
             inference_profile_id=env.get("BEDROCK_INFERENCE_PROFILE_ID") or None,
             max_frames_per_call=int(env.get("BEDROCK_MAX_FRAMES_PER_CALL", "6")),
             frame_max_tokens=int(env.get("BEDROCK_FRAME_MAX_TOKENS", "2048")),
-            recipe_max_tokens=int(env.get("BEDROCK_RECIPE_MAX_TOKENS", "4096")),
+            recipe_max_tokens=int(env.get("BEDROCK_RECIPE_MAX_TOKENS", "16384")),
         )

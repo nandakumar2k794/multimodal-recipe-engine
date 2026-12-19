@@ -18,10 +18,18 @@ Parameters:
     Default: 12
   MaxVideoSeconds:
     Type: Number
-    Default: 180
+    Default: 720
+    Description: Longest accepted video (12 minutes covers a 10-minute cooking video with headroom)
   MaxUploadBytes:
     Type: Number
-    Default: 209715200
+    Default: 524288000
+  MaxFrames:
+    Type: Number
+    Default: 40
+  FrameIntervalSec:
+    Type: Number
+    Default: 15
+    Description: Aim for about one analyzed frame per this many seconds (FrameCount is the minimum)
 
 Globals:
   Function:
@@ -36,6 +44,8 @@ Globals:
         ALLOWED_ORIGIN: !Ref AllowedOrigin
         FRAME_COUNT: !Ref FrameCount
         MAX_VIDEO_SECONDS: !Ref MaxVideoSeconds
+        MAX_FRAMES: !Ref MaxFrames
+        FRAME_INTERVAL_SEC: !Ref FrameIntervalSec
 
 Resources:
   MediaBucket:
@@ -134,7 +144,7 @@ Resources:
       PackageType: Image
       Description: Validates the upload and extracts audio and frames with FFmpeg
       MemorySize: 2048
-      Timeout: 300
+      Timeout: 600
       EphemeralStorage:
         Size: 2048
       Environment:
@@ -193,7 +203,7 @@ Resources:
       Handler: functions.vision.app.handler
       Description: Analyzes extracted frames with the multimodal model
       MemorySize: 512
-      Timeout: 300
+      Timeout: 600
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref RecipeTable
@@ -214,7 +224,7 @@ Resources:
       Handler: functions.recipe.app.handler
       Description: Aligns speech with visuals and generates the structured recipe
       MemorySize: 512
-      Timeout: 300
+      Timeout: 600
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref RecipeTable

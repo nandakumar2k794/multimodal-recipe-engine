@@ -51,7 +51,7 @@ def build_deps() -> Deps:
         store=VideoStore.from_env(os.environ["TABLE_NAME"], region),
         storage=MediaStorage(os.environ["BUCKET_NAME"], region=region),
         starter=StepFunctionsStarter(arn, region=region) if arn else None,
-        max_upload_bytes=int(os.environ.get("MAX_UPLOAD_BYTES", str(200 * 1024 * 1024))),
+        max_upload_bytes=int(os.environ.get("MAX_UPLOAD_BYTES", str(500 * 1024 * 1024))),
     )
 
 

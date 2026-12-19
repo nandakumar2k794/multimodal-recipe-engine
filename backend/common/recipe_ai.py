@@ -17,11 +17,12 @@ from common import prompts
 from common.guardrails import apply_guardrails
 from common.json_utils import extract_json
 from common.languages import get_language
-from common.model_client import ImagePart, ModelClient, ModelRequest, Part, TextPart
+from common.model_client import ImagePart, ModelClient, ModelRequest, ModelResponse, Part, TextPart
 from schemas.recipe import FrameObservation, Recipe, TranscriptSegment
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T")
+MAX_RETRY_TOKENS = 32768
 
 
 class ModelOutputError(RuntimeError):
@@ -63,21 +64,35 @@ class RecipeAI:
 
     # ---- shared helper -------------------------------------------------
     def _call_json(self, parts: List[Part], system: str, max_tokens: int, parse: Callable[[object], T]) -> T:
-        request = ModelRequest(parts=parts, system=system, max_tokens=max_tokens, temperature=0.0)
-        response = self.client.generate(request)
-        try:
+        def attempt(response: ModelResponse) -> T:
+            if response.stop_reason == "max_tokens":
+                raise ValueError("the reply was cut off at the output token limit")
             return parse(extract_json(response.text))
+
+        response = self.client.generate(ModelRequest(parts=parts, system=system, max_tokens=max_tokens, temperature=0.0))
+        try:
+            return attempt(response)
         except (ValueError, ValidationError, KeyError, TypeError) as first_error:
-            logger.warning("Model output invalid, retrying once: %s", first_error)
-            repair = TextPart(
-                "Your previous reply could not be used: "
-                f"{str(first_error)[:500]}\nReturn corrected JSON only, following the schema exactly."
-            )
+            truncated = response.stop_reason == "max_tokens"
+            logger.warning("Model output invalid (truncated=%s), retrying once: %s", truncated, first_error)
+            if truncated:
+                repair = TextPart(
+                    "Your previous reply was cut off because it was too long. Return the complete JSON again, more "
+                    "compactly: on a single line with no indentation, keep every field name, keep each instruction "
+                    "to one short sentence, and merge trivial consecutive steps."
+                )
+                retry_tokens = min(max_tokens * 2, MAX_RETRY_TOKENS)  # more room, within a hard ceiling
+            else:
+                repair = TextPart(
+                    "Your previous reply could not be used: "
+                    f"{str(first_error)[:500]}\nReturn corrected JSON only, following the schema exactly."
+                )
+                retry_tokens = max_tokens
             retry = self.client.generate(
-                ModelRequest(parts=parts + [repair], system=system, max_tokens=max_tokens, temperature=0.0)
+                ModelRequest(parts=parts + [repair], system=system, max_tokens=retry_tokens, temperature=0.0)
             )
             try:
-                return parse(extract_json(retry.text))
+                return attempt(retry)
             except (ValueError, ValidationError, KeyError, TypeError) as second_error:
                 raise ModelOutputError(f"Model returned invalid structured output: {second_error}") from second_error
 
