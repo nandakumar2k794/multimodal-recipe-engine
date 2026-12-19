@@ -54,12 +54,13 @@ class MediaStorage:
             client = boto3.client("s3", region_name=region, config=Config(signature_version="s3v4"))
         self._s3 = client
 
-    def presign_upload(self, key: str, content_type: str, expires: int = 900) -> str:
-        return self._s3.generate_presigned_url(
-            "put_object",
-            Params={"Bucket": self.bucket, "Key": key, "ContentType": content_type},
-            ExpiresIn=expires,
-        )
+    def presign_upload(self, key: str, content_type: str, expires: int = 900,
+                       content_length: Optional[int] = None) -> str:
+        """Presigned PUT. With content_length, the length is part of the signature, so S3 rejects other sizes."""
+        params = {"Bucket": self.bucket, "Key": key, "ContentType": content_type}
+        if content_length is not None:
+            params["ContentLength"] = content_length
+        return self._s3.generate_presigned_url("put_object", Params=params, ExpiresIn=expires)
 
     def presign_download(self, key: str, expires: int = 900) -> str:
         return self._s3.generate_presigned_url(
