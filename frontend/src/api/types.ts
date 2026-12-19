@@ -83,6 +83,32 @@ export interface Recipe {
   warnings: string[];
 }
 
+export interface FrameObservation {
+  frame_index: number;
+  timestamp_sec: number;
+  ingredients: string[];
+  utensils: string[];
+  action: string | null;
+  description: string;
+  confidence: "low" | "medium" | "high";
+  uncertain: boolean;
+  uncertainty_note: string | null;
+}
+
+export interface Frame {
+  index: number;
+  timestamp: number;
+  url?: string;
+  observation?: FrameObservation | null;
+}
+
+export interface TranscriptSegment {
+  start: number;
+  end: number;
+  text: string;
+  confidence?: number | null;
+}
+
 export interface RecipeResponse {
   videoId: string;
   sourceLanguage: string;
@@ -90,7 +116,7 @@ export interface RecipeResponse {
   recipe: Recipe;
   transcript: {
     languageCode: string | null;
-    segments: { start: number; end: number; text: string; confidence?: number }[];
+    segments: TranscriptSegment[];
   };
-  frames: { index: number; timestamp: number; url?: string; observation?: unknown }[];
+  frames: Frame[];
 }
