@@ -1,0 +1,120 @@
+{
+  "Comment": "Multimodal Recipe Engine pipeline: preprocess -> transcribe -> analyze frames -> recipe",
+  "TimeoutSeconds": 1800,
+  "StartAt": "Preprocess",
+  "States": {
+    "Preprocess": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${PreprocessFunctionArn}", "Payload.$": "$" },
+      "ResultSelector": { "result.$": "$.Payload" },
+      "ResultPath": "$.preprocess",
+      "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
+      "Next": "StartTranscribe"
+    },
+    "StartTranscribe": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${TranscribeStartFunctionArn}",
+        "Payload": { "videoId.$": "$.videoId", "audioKey.$": "$.preprocess.result.audioKey" }
+      },
+      "ResultSelector": { "result.$": "$.Payload" },
+      "ResultPath": "$.transcribe",
+      "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
+      "Next": "InitAttempts"
+    },
+    "InitAttempts": {
+      "Type": "Pass",
+      "Result": 0,
+      "ResultPath": "$.attempts",
+      "Next": "WaitForTranscribe"
+    },
+    "WaitForTranscribe": {
+      "Type": "Wait",
+      "Seconds": 15,
+      "Next": "CollectTranscribe"
+    },
+    "CollectTranscribe": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${TranscribeCollectFunctionArn}",
+        "Payload": { "videoId.$": "$.videoId", "jobName.$": "$.transcribe.result.jobName" }
+      },
+      "ResultSelector": { "result.$": "$.Payload" },
+      "ResultPath": "$.collect",
+      "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
+      "Next": "IsTranscribeDone"
+    },
+    "IsTranscribeDone": {
+      "Type": "Choice",
+      "Choices": [
+        { "Variable": "$.collect.result.done", "BooleanEquals": true, "Next": "AnalyzeFrames" },
+        { "Variable": "$.attempts", "NumericGreaterThanEquals": 40, "Next": "TranscribeTimedOut" }
+      ],
+      "Default": "IncrementAttempts"
+    },
+    "IncrementAttempts": {
+      "Type": "Pass",
+      "Parameters": { "value.$": "States.MathAdd($.attempts, 1)" },
+      "ResultPath": "$.incremented",
+      "Next": "StoreAttempts"
+    },
+    "StoreAttempts": {
+      "Type": "Pass",
+      "InputPath": "$",
+      "Parameters": {
+        "videoId.$": "$.videoId",
+        "preprocess.$": "$.preprocess",
+        "transcribe.$": "$.transcribe",
+        "attempts.$": "$.incremented.value"
+      },
+      "Next": "WaitForTranscribe"
+    },
+    "TranscribeTimedOut": {
+      "Type": "Pass",
+      "Result": { "Error": "TRANSCRIBE_TIMEOUT", "Cause": "Transcription did not finish within 10 minutes" },
+      "ResultPath": "$.error",
+      "Next": "MarkFailed"
+    },
+    "AnalyzeFrames": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${VisionFunctionArn}", "Payload": { "videoId.$": "$.videoId" } },
+      "ResultSelector": { "result.$": "$.Payload" },
+      "ResultPath": "$.vision",
+      "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
+      "Next": "GenerateRecipe"
+    },
+    "GenerateRecipe": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${RecipeFunctionArn}", "Payload": { "videoId.$": "$.videoId" } },
+      "ResultSelector": { "result.$": "$.Payload" },
+      "ResultPath": "$.recipe",
+      "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 2, "MaxAttempts": 3, "BackoffRate": 2.0 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
+      "End": true
+    },
+    "MarkFailed": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${FailureFunctionArn}",
+        "Payload": { "videoId.$": "$.videoId", "error.$": "$.error" }
+      },
+      "ResultPath": null,
+      "Next": "PipelineFailed"
+    },
+    "PipelineFailed": {
+      "Type": "Fail",
+      "Error": "PipelineFailed",
+      "Cause": "The video could not be processed. See the video record for details."
+    }
+  }
+}

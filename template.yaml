@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: Multimodal Recipe Engine (skeleton; functions and state machine are added in later tasks)
+Description: Multimodal Recipe Engine
 
 Parameters:
   BedrockModelId:
@@ -25,7 +25,6 @@ Parameters:
 
 Globals:
   Function:
-    Runtime: python3.12
     Timeout: 30
     MemorySize: 256
     Environment:
@@ -96,6 +95,7 @@ Resources:
   ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
+      Runtime: python3.12
       CodeUri: backend/
       Handler: functions.api.app.handler
       Description: REST-style API for uploads, status and recipes
@@ -104,10 +104,12 @@ Resources:
             TableName: !Ref RecipeTable
         - S3CrudPolicy:
             BucketName: !Ref MediaBucket
-        # states:StartExecution is added together with the state machine (Day 2); STATE_MACHINE_ARN is set then.
+        - StepFunctionsExecutionPolicy:
+            StateMachineName: !GetAtt PipelineStateMachine.Name
       Environment:
         Variables:
           MAX_UPLOAD_BYTES: !Ref MaxUploadBytes
+          STATE_MACHINE_ARN: !Ref PipelineStateMachine
       Events:
         CreateVideo:
           Type: HttpApi
@@ -125,7 +127,143 @@ Resources:
           Type: HttpApi
           Properties: {ApiId: !Ref HttpApi, Method: GET, Path: /languages}
 
+  # ---- processing pipeline -------------------------------------------------
+  PreprocessFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      Description: Validates the upload and extracts audio and frames with FFmpeg
+      MemorySize: 2048
+      Timeout: 300
+      EphemeralStorage:
+        Size: 2048
+      Environment:
+        Variables:
+          MAX_UPLOAD_BYTES: !Ref MaxUploadBytes
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RecipeTable
+        - S3CrudPolicy:
+            BucketName: !Ref MediaBucket
+    Metadata:
+      Dockerfile: functions/preprocess/Dockerfile
+      DockerContext: ./backend
+      DockerTag: v1
+
+  TranscribeStartFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: backend/
+      Handler: functions.transcribe.app.start_handler
+      Description: Starts a language-specific Transcribe job
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RecipeTable
+        - S3CrudPolicy:
+            BucketName: !Ref MediaBucket
+        - Statement:
+            - Effect: Allow
+              Action: transcribe:StartTranscriptionJob
+              Resource: !Sub 'arn:${AWS::Partition}:transcribe:${AWS::Region}:${AWS::AccountId}:transcription-job/recipe-*'
+
+  TranscribeCollectFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: backend/
+      Handler: functions.transcribe.app.collect_handler
+      Description: Checks the Transcribe job and stores the transcript
+      Timeout: 60
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RecipeTable
+        - S3CrudPolicy:
+            BucketName: !Ref MediaBucket
+        - Statement:
+            - Effect: Allow
+              Action: transcribe:GetTranscriptionJob
+              Resource: !Sub 'arn:${AWS::Partition}:transcribe:${AWS::Region}:${AWS::AccountId}:transcription-job/recipe-*'
+
+  VisionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: backend/
+      Handler: functions.vision.app.handler
+      Description: Analyzes extracted frames with the multimodal model
+      MemorySize: 512
+      Timeout: 300
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RecipeTable
+        - S3ReadPolicy:
+            BucketName: !Ref MediaBucket
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockInferenceGeo}.${BedrockModelId}'
+                - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/${BedrockModelId}'
+
+  RecipeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: backend/
+      Handler: functions.recipe.app.handler
+      Description: Aligns speech with visuals and generates the structured recipe
+      MemorySize: 512
+      Timeout: 300
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RecipeTable
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub 'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockInferenceGeo}.${BedrockModelId}'
+                - !Sub 'arn:${AWS::Partition}:bedrock:*::foundation-model/${BedrockModelId}'
+
+  FailureFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: python3.12
+      CodeUri: backend/
+      Handler: functions.failure.app.handler
+      Description: Records pipeline failures that a step could not record itself
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref RecipeTable
+
+  PipelineStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      DefinitionUri: backend/statemachine.asl.json
+      DefinitionSubstitutions:
+        PreprocessFunctionArn: !GetAtt PreprocessFunction.Arn
+        TranscribeStartFunctionArn: !GetAtt TranscribeStartFunction.Arn
+        TranscribeCollectFunctionArn: !GetAtt TranscribeCollectFunction.Arn
+        VisionFunctionArn: !GetAtt VisionFunction.Arn
+        RecipeFunctionArn: !GetAtt RecipeFunction.Arn
+        FailureFunctionArn: !GetAtt FailureFunction.Arn
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref PreprocessFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref TranscribeStartFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref TranscribeCollectFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref VisionFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref RecipeFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref FailureFunction
+
 Outputs:
+  StateMachineArn:
+    Value: !Ref PipelineStateMachine
   ApiUrl:
     Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'
   MediaBucketName:
