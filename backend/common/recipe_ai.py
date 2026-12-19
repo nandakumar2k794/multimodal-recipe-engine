@@ -36,6 +36,18 @@ class FrameInput:
     format: str = "jpeg"
 
 
+def _segment_payload(segment: TranscriptSegment) -> dict:
+    """Segment as shown to the model: verbatim text, plus the same words tagged with start times.
+
+    `text` stays untouched so quotes can be checked against the transcript; `timed_text` lets the model
+    place each recipe step on the exact words it covers instead of the whole segment.
+    """
+    data = {"start": segment.start, "end": segment.end, "text": segment.text, "confidence": segment.confidence}
+    if segment.words:
+        data["timed_text"] = " ".join(f"{w.text}@{w.start:.2f}-{w.end:.2f}" for w in segment.words)
+    return data
+
+
 class RecipeAI:
     def __init__(
         self,
@@ -124,7 +136,7 @@ class RecipeAI:
         payload = {
             "source_language": src.name,
             "output_language": out.name,
-            "transcript_segments": [s.model_dump() for s in segments],
+            "transcript_segments": [_segment_payload(s) for s in segments],
             "visual_observations": [o.model_dump() for o in observations],
         }
         parts: List[Part] = [
@@ -135,9 +147,12 @@ class RecipeAI:
         def parse(data: object) -> Recipe:
             if not isinstance(data, dict):
                 raise ValueError("Recipe output must be a JSON object")
-            return Recipe.model_validate(
+            recipe = Recipe.model_validate(
                 {**data, "source_language": src.code, "output_language": out.code}
             )
+            for step in recipe.steps:  # set by us, not guessed by the model
+                step.original_language = src.code if step.original_text else None
+            return recipe
 
         recipe = self._call_json(parts, prompts.RECIPE_SYSTEM, self.recipe_max_tokens, parse)
         return apply_guardrails(recipe, segments, (o.frame_index for o in observations))

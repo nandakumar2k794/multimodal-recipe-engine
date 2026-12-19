@@ -80,6 +80,8 @@ def parse_transcript(data: Dict[str, Any]) -> List[Dict[str, Any]]:
                 "end": cur["end"],
                 "text": " ".join(cur["words"]),
                 "confidence": round(sum(confs) / len(confs), 3) if confs else None,
+                # word-level timing lets later steps place each recipe step precisely inside a long segment
+                "words": [{"text": w, "start": s, "end": e} for w, s, e in zip(cur["words"], cur["starts"], cur["ends"])],
             })
         cur = None
 
@@ -96,8 +98,10 @@ def parse_transcript(data: Dict[str, Any]) -> List[Dict[str, Any]]:
         if cur and (start - cur["end"] > MAX_GAP_SEC or end - cur["start"] > MAX_SEGMENT_SEC):
             flush()
         if cur is None:
-            cur = {"start": start, "end": end, "words": [], "confs": []}
+            cur = {"start": start, "end": end, "words": [], "starts": [], "ends": [], "confs": []}
         cur["words"].append(content)
+        cur["starts"].append(start)
+        cur["ends"].append(end)
         cur["end"] = end
         if alt.get("confidence") is not None:
             cur["confs"].append(float(alt["confidence"]))

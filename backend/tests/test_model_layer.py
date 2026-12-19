@@ -133,3 +133,50 @@ def test_missing_status_with_quantity_is_removed():
     out = apply_guardrails(recipe, [], [])
     assert out.ingredients[0].quantity is None and out.ingredients[0].needs_review
     assert out.steps[0].uncertain
+
+
+# ---- word timing, step timestamps, original language ---------------------------
+from schemas.recipe import TranscriptWord  # noqa: E402
+
+
+def _timed_segment():
+    words = [("Heat", 0.1, 0.4), ("the", 0.5, 0.6), ("pan", 0.7, 1.0), ("add", 3.0, 3.3), ("ghee", 3.4, 3.8)]
+    return TranscriptSegment(start=0.1, end=3.8, text="Heat the pan add ghee",
+                             words=[TranscriptWord(text=t, start=s, end=e) for t, s, e in words])
+
+
+def test_prompt_contains_word_times_and_original_text_untouched():
+    reply = '{"title":"t","steps":[{"order":1,"instruction":"Heat the pan.","original_text":"Heat the pan","start_sec":0.1,"end_sec":1.0},' \
+            '{"order":2,"instruction":"Add ghee.","original_text":"add ghee","start_sec":3.0,"end_sec":3.8}]}'
+    model = FakeClient([reply])
+    recipe = RecipeAI(model).generate_recipe([_timed_segment()], [], "hi", "en")
+    prompt = model.requests[0].parts[0].text
+    assert "Heat@0.10-0.40 the@0.50-0.60 pan@0.70-1.00 add@3.00-3.30 ghee@3.40-3.80" in prompt
+    assert '"text": "Heat the pan add ghee"' in prompt
+    assert [(s.start_sec, s.end_sec) for s in recipe.steps] == [(0.1, 1.0), (3.0, 3.8)]  # distinct, not the whole segment
+    assert [s.original_language for s in recipe.steps] == ["hi", "hi"]  # set from the video's language
+
+
+def test_original_language_is_not_taken_from_the_model():
+    reply = '{"title":"t","steps":[{"order":1,"instruction":"x","original_text":"Heat the pan","original_language":"fr"},' \
+            '{"order":2,"instruction":"y","original_language":"fr"}]}'
+    recipe = RecipeAI(FakeClient([reply])).generate_recipe([_timed_segment()], [], "ta", "en")
+    assert recipe.steps[0].original_language == "ta" and recipe.steps[1].original_language is None
+
+
+def test_guardrails_fix_timestamps_and_flag_unmatched_original_text():
+    seg = [TranscriptSegment(start=2.0, end=8.0, text="Add the salt then stir")]
+    recipe = Recipe(
+        title="t", source_language="en", output_language="en",
+        steps=[
+            Step(order=1, instruction="a", original_text="Add the salt", start_sec=0.0, end_sec=4.0),
+            Step(order=2, instruction="b", original_text="stir", start_sec=7.0, end_sec=5.0),
+            Step(order=3, instruction="c", original_text="fry the onions", start_sec=3.0, end_sec=20.0),
+        ],
+    )
+    out = apply_guardrails(recipe, seg, [])
+    s1, s2, s3 = out.steps
+    assert s1.start_sec == 2.0 and s1.end_sec == 4.0 and not s1.uncertain
+    assert (s2.start_sec, s2.end_sec) == (5.0, 7.0)  # swapped, not invented
+    assert s3.end_sec == 8.0 and s3.uncertain and "verbatim" in s3.uncertainty_note
+    assert any("Step 3" in w and "original text" in w for w in out.warnings)

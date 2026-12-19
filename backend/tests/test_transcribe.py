@@ -137,3 +137,11 @@ def test_collect_failure_and_no_speech(deps):
         collect({"videoId": VID, "jobName": "j"}, deps)
     assert exc.value.code == "NO_SPEECH"
     assert deps.store.get_transcript(VID) is None
+
+
+def test_parse_keeps_word_level_timing():
+    segs = tx.parse_transcript(HINDI)
+    words = segs[0]["words"]
+    assert [w["text"] for w in words] == ["अब", "थोड़ा", "सा", "घी", "डाल", "दो।"]  # punctuation stays attached
+    assert words[0] == {"text": "अब", "start": 1.0, "end": 1.3} and words[3]["start"] == 2.0
+    assert segs[0]["text"] == " ".join(w["text"] for w in words)

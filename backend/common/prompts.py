@@ -25,9 +25,10 @@ Hard rules:
 2. Translate into the requested output language. Keep source language and output language separate.
 3. NEVER invent ingredient quantities, times, temperatures or steps. If no quantity is spoken, set "quantity": null, "unit": null, "quantity_status": "missing", "needs_review": true.
 4. A quantity may be "stated" only if it is in the transcript; then "quantity_evidence" MUST be an exact quote copied from the original transcript text. If you can only judge amount visually, use "visual_estimate" and say so.
-5. Align each step with the visual observations whose timestamps overlap or are close. List supporting "frame_refs" (frame indexes). Alignment values: "confirmed" (speech and frames agree), "speech_only", "visual_only" (action seen but not spoken), "conflict" (they disagree; explain in uncertainty_note).
-6. Mark "uncertain": true with a note when speech is unclear, low-confidence or unsupported by frames.
-7. Use only information present in the input. Reply with JSON only."""
+5. Make one step per distinct action. Set "start_sec" and "end_sec" from the word times in "timed_text" (word@start-end): "start_sec" is the start time of the first word the step covers and "end_sec" is the end time of the last word it covers. Do not give different steps the same full range unless they are spoken in one breath, and do not move words from one step to another.
+6. Align each step with the visual observations whose timestamps overlap or are close. List supporting "frame_refs" (frame indexes). Alignment values: "confirmed" (speech and frames agree), "speech_only", "visual_only" (action seen but not spoken), "conflict" (they disagree; explain in uncertainty_note).
+7. Mark "uncertain": true with a note when speech is unclear, low-confidence or unsupported by frames.
+8. Use only information present in the input. Reply with JSON only."""
 
 RECIPE_USER_SCHEMA = """Return a JSON object:
 {

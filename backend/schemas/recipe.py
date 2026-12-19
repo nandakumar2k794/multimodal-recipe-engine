@@ -10,11 +10,18 @@ QuantityStatus = Literal["stated", "visual_estimate", "missing"]
 Alignment = Literal["confirmed", "speech_only", "visual_only", "conflict"]
 
 
+class TranscriptWord(BaseModel):
+    text: str
+    start: float
+    end: float
+
+
 class TranscriptSegment(BaseModel):
     start: float
     end: float
     text: str  # original-language text, never altered
     confidence: Optional[float] = None
+    words: List[TranscriptWord] = Field(default_factory=list)
 
 
 class FrameObservation(BaseModel):

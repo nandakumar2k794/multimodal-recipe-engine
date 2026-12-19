@@ -22,7 +22,8 @@ def apply_guardrails(recipe: Recipe, segments: Iterable[TranscriptSegment], fram
     - A quantity present with status "missing" is removed.
     - A step claiming "confirmed" alignment needs at least one valid frame reference.
     """
-    transcript_norm = normalize(" ".join(s.text for s in segments))
+    seg_list = list(segments)
+    transcript_norm = normalize(" ".join(s.text for s in seg_list))
     valid_frames = set(frame_indexes)
     warnings: List[str] = list(recipe.warnings)
 
@@ -50,7 +51,27 @@ def apply_guardrails(recipe: Recipe, segments: Iterable[TranscriptSegment], fram
             ing.quantity, ing.unit = None, None
             ing.needs_review = True
 
+    lo = min((s.start for s in seg_list), default=None)
+    hi = max((s.end for s in seg_list), default=None)
+
     for step in recipe.steps:
+        # Times must lie inside the speech and be ordered; the model may not invent timestamps.
+        if lo is not None and hi is not None:
+            for attr in ("start_sec", "end_sec"):
+                value = getattr(step, attr)
+                if value is not None and not (lo <= value <= hi):
+                    setattr(step, attr, min(max(value, lo), hi))
+                    warnings.append(f"Step {step.order}: {attr} was outside the speech and was adjusted.")
+        if step.start_sec is not None and step.end_sec is not None and step.start_sec > step.end_sec:
+            step.start_sec, step.end_sec = step.end_sec, step.start_sec
+
+        # Preserved speech must really be in the transcript.
+        if step.original_text and normalize(step.original_text) not in transcript_norm:
+            step.uncertain = True
+            step.uncertainty_note = (step.uncertainty_note + " " if step.uncertainty_note else "") + \
+                "The quoted original speech was not found verbatim in the transcript."
+            warnings.append(f"Step {step.order}: original text does not match the transcript exactly.")
+
         step.frame_refs = [f for f in step.frame_refs if f in valid_frames]
         if step.alignment == "confirmed" and not step.frame_refs:
             step.alignment = "speech_only"
