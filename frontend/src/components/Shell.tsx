@@ -8,21 +8,21 @@ export default function Shell({ children }: { children: ReactNode }) {
     <div className="relative min-h-screen">
       <Snowfall />
       <div className="relative z-10 flex min-h-screen flex-col">
-        <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-4 pt-6">
-          <Link to="/" className="group flex items-center gap-3">
-            <span className="ember-glow flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-300 to-amber-600 text-2xl text-night-950">
-              <BowlIcon />
-            </span>
-            <span className="font-display text-lg tracking-wide text-slate-50 group-hover:text-amber-200">
-              Recipe Engine
-            </span>
-          </Link>
-          <p className="hidden text-xs text-slate-400 sm:block">हिन्दी · தமிழ் · తెలుగు · മലയാളം · English</p>
+        <header className="border-b border-line bg-white">
+          <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
+            <Link to="/" className="flex items-center gap-3 text-navy">
+              <span className="flex h-8 w-8 items-center justify-center bg-navy text-xl text-white">
+                <BowlIcon />
+              </span>
+              <span className="text-base font-semibold">Recipe Engine</span>
+            </Link>
+            <p className="label hidden text-muted sm:block">हिन्दी · தமிழ் · తెలుగు · മലയാളം · English</p>
+          </div>
         </header>
 
         <div className="flex-1">{children}</div>
 
-        <footer className="mx-auto w-full max-w-5xl px-4 py-8 text-center text-xs text-slate-500">
+        <footer className="mx-auto w-full max-w-6xl px-4 py-8 text-sm text-ink/75">
           Powered by Amazon Bedrock and Amazon Transcribe. Anything the video does not clearly say or show is flagged,
           never guessed.
         </footer>

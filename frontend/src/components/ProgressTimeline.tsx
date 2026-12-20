@@ -24,7 +24,7 @@ export const STAGE_LABELS: Record<Status, string> = {
 export default function ProgressTimeline({ status }: { status: Status }) {
   const active = STAGES.findIndex((s) => s.status === status);
   return (
-    <ol className="glass-strong mt-8 space-y-1 rounded-3xl p-6" aria-label="Processing progress">
+    <ol className="panel mt-8 p-6" aria-label="Processing progress">
       {STAGES.map((s, i) => {
         const done = i < active || status === "COMPLETED";
         const current = i === active && status !== "COMPLETED";
@@ -32,30 +32,28 @@ export default function ProgressTimeline({ status }: { status: Status }) {
           <li
             key={s.status}
             aria-current={i === active ? "step" : undefined}
-            className="relative flex items-start gap-4 py-2.5"
+            className="relative flex items-start gap-4 py-3"
           >
             {i < STAGES.length - 1 && (
               <span
                 aria-hidden="true"
-                className={`absolute left-4 top-11 h-[calc(100%-1.25rem)] w-px ${done ? "bg-amber-300/60" : "bg-white/10"}`}
+                className={`absolute left-4 top-12 h-[calc(100%-1.5rem)] w-px ${done ? "bg-brand" : "bg-line"}`}
               />
             )}
             <span
-              className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm ${
+              className={`relative flex h-8 w-8 shrink-0 items-center justify-center text-sm font-semibold ${
                 done
-                  ? "bg-gradient-to-br from-amber-300 to-amber-600 text-night-950"
+                  ? "bg-brand text-white"
                   : current
-                    ? "pulse-ring bg-amber-400/20 text-amber-200 ring-2 ring-amber-300"
-                    : "bg-white/5 text-slate-500 ring-1 ring-white/10"
+                    ? "pulse-ring border-2 border-brand bg-brand-tint text-brand-dark"
+                    : "border border-line bg-white text-muted"
               }`}
             >
-              {done ? <CheckIcon /> : <span className="text-xs">{i + 1}</span>}
+              {done ? <CheckIcon /> : i + 1}
             </span>
-            <div>
-              <p className={done ? "text-slate-300" : current ? "font-medium text-slate-50" : "text-slate-500"}>
-                {s.label}
-              </p>
-              {current && <p className="text-sm text-slate-400">{s.hint}</p>}
+            <div className="pt-0.5">
+              <p className={done ? "text-ink" : current ? "font-semibold text-navy" : "text-muted"}>{s.label}</p>
+              {current && <p className="text-sm text-muted">{s.hint}</p>}
             </div>
           </li>
         );

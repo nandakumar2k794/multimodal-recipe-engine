@@ -9,7 +9,7 @@ function rand(seed: number): number {
 }
 
 const flakes = Array.from({ length: FLAKES }, (_, i) => {
-  const size = 2 + rand(i + 1) * 4;
+  const size = 3 + Math.floor(rand(i + 1) * 4); // whole-pixel squares: 3 to 6 px
   return {
     key: i,
     style: {
@@ -19,7 +19,6 @@ const flakes = Array.from({ length: FLAKES }, (_, i) => {
       opacity: 0.35 + rand(i + 200) * 0.55,
       animationDuration: `${9 + rand(i + 300) * 12}s`,
       animationDelay: `-${rand(i + 400) * 20}s`,
-      filter: size < 3.2 ? "blur(0.6px)" : undefined,
       ["--drift" as string]: `${(rand(i + 500) - 0.5) * 120}px`,
     } as CSSProperties,
   };

@@ -53,38 +53,35 @@ export default function VideoPage() {
   const processing = video !== null && video.status !== "FAILED" && !data;
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-10 pt-8">
-      <Link to="/" className="inline-flex items-center gap-1 text-sm text-amber-300 hover:text-amber-200">
+    <main className="mx-auto max-w-4xl px-4 pb-12 pt-8">
+      <Link to="/" className="label text-brand-dark hover:underline">
         ← New video
       </Link>
-      <p className="mt-3 break-all text-sm text-slate-400">{video?.filename ?? "Loading…"}</p>
+      <p className="mt-3 break-all text-sm text-ink/80">{video?.filename ?? "Loading…"}</p>
 
       {processing && (
-        <section className="mt-6 text-center">
-          <h1 className="font-display text-3xl text-slate-50 sm:text-4xl">Cooking up your recipe</h1>
-          <p className="mt-2 text-slate-300">This usually takes one to three minutes. You can leave this page open.</p>
+        <section className="mt-6">
+          <h1 className="text-3xl font-bold sm:text-4xl">Cooking up your recipe</h1>
+          <p className="mt-2 text-lg text-ink">This usually takes one to three minutes. You can leave this page open.</p>
         </section>
       )}
 
       {error && (
-        <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-red-300/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">
-          <AlertIcon className="mt-0.5 shrink-0 text-red-300" /> {error}
+        <p role="alert" className="mt-4 flex items-start gap-2 border border-[#e5a3a3] bg-danger-tint px-4 py-3 text-base text-danger-dark">
+          <AlertIcon className="mt-1 shrink-0" /> {error}
         </p>
       )}
 
       {video?.status === "FAILED" && (
-        <div role="alert" className="glass mt-8 rounded-3xl border-red-300/30 p-6 text-red-100">
-          <p className="flex items-center gap-2 font-display text-xl text-red-50">
-            <AlertIcon className="text-red-300" /> We could not finish this video
+        <div role="alert" className="panel mt-8 border-[#e5a3a3] p-6">
+          <p className="flex items-center gap-2 text-xl font-semibold text-danger-dark">
+            <AlertIcon /> We could not finish this video
           </p>
-          <p className="mt-2 text-sm">
+          <p className="mt-2 text-base text-ink">
             {video.error?.message ?? "No details were recorded."}
             {video.error?.stage ? ` (during ${video.error.stage.toLowerCase().replace(/_/g, " ")})` : ""}
           </p>
-          <Link
-            to="/"
-            className="mt-4 inline-block rounded-lg bg-amber-300 px-4 py-2 text-sm font-semibold text-night-950 hover:brightness-110"
-          >
+          <Link to="/" className="btn-primary mt-5 inline-block px-5 py-2.5 text-base">
             Try another video
           </Link>
         </div>

@@ -1,3 +1,5 @@
+import "@fontsource-variable/google-sans";
+import "@fontsource-variable/google-sans-code";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";

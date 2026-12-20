@@ -28,19 +28,19 @@ export default function Lightbox({ src, alt, caption, onClose }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label={alt}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-night-950/90 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-navy/85 p-4"
       onClick={onClose}
     >
-      <figure className="max-w-4xl" onClick={(e) => e.stopPropagation()}>
-        <img src={src} alt={alt} className="max-h-[78vh] w-full rounded-xl border border-white/15 object-contain shadow-2xl" />
-        {caption && <figcaption className="mt-3 text-center text-sm text-slate-300">{caption}</figcaption>}
+      <figure className="max-w-4xl bg-white p-2" onClick={(e) => e.stopPropagation()}>
+        <img src={src} alt={alt} className="max-h-[75vh] w-full object-contain" />
+        {caption && <figcaption className="px-2 pb-2 pt-3 text-sm text-ink">{caption}</figcaption>}
       </figure>
       <button
         ref={closeRef}
         type="button"
         onClick={onClose}
         aria-label="Close image"
-        className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-2xl text-white hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+        className="absolute right-4 top-4 bg-white p-2 text-2xl text-navy hover:bg-brand-tint"
       >
         <CloseIcon />
       </button>

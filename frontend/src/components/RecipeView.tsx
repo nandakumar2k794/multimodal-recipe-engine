@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
 import type { RecipeResponse } from "../api/types";
 import { countReviewItems, formatRange, formatTime } from "../lib/format";
 import IngredientList from "./IngredientList";
 import StepCard from "./StepCard";
-import { AlertIcon, ClockIcon, SnowflakeIcon } from "./icons";
+import { AlertIcon, BowlIcon, CheckIcon, ClockIcon } from "./icons";
 
 interface Props {
   data: RecipeResponse;
@@ -10,11 +11,13 @@ interface Props {
   durationSec?: number;
 }
 
-function Stat({ value, label }: { value: string | number; label: string }) {
+function Fact({ icon, label, value }: { icon: ReactNode; label: string; value: string | number }) {
   return (
-    <div className="rounded-xl bg-night-950/40 px-4 py-2 text-center">
-      <div className="font-display text-xl text-amber-200">{value}</div>
-      <div className="text-xs uppercase tracking-wider text-slate-400">{label}</div>
+    <div className="flex-1 border-l border-line px-4 py-3 first:border-l-0">
+      <p className="label flex items-center gap-2 text-muted">
+        <span className="text-base text-brand">{icon}</span> {label}
+      </p>
+      <p className="mt-1 text-lg font-semibold text-navy">{value}</p>
     </div>
   );
 }
@@ -26,53 +29,47 @@ export default function RecipeView({ data, sourceLanguageName, durationSec }: Pr
 
   return (
     <article className="mt-6 space-y-10">
-      <header className="glass-strong relative overflow-hidden rounded-3xl p-6 sm:p-8">
-        <SnowflakeIcon className="pointer-events-none absolute -right-6 -top-6 text-[9rem] text-white/5" />
-        <p className="text-sm font-medium text-amber-300">
-          Spoken in {sourceLanguageName} · recipe in English
-        </p>
-        <h2 className="mt-2 font-display text-4xl leading-tight text-slate-50 sm:text-5xl">{recipe.title}</h2>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Stat value={recipe.ingredients.length} label="Ingredients" />
-          <Stat value={steps.length} label="Steps" />
-          {durationSec ? <Stat value={formatTime(durationSec)} label="Video length" /> : null}
-        </div>
-        {reviewCount > 0 && (
-          <p className="mt-6 flex items-start gap-3 rounded-xl border border-amber-300/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100">
-            <AlertIcon className="mt-0.5 shrink-0 text-lg text-amber-300" />
-            <span>
-              {reviewCount} {reviewCount === 1 ? "item needs" : "items need"} review. We mark anything the video did not
-              clearly say or show instead of guessing.
-            </span>
+      <header className="panel">
+        <div className="p-6 sm:p-8">
+          <p className="label inline-flex items-center gap-2 text-brand-dark">
+            Spoken in {sourceLanguageName} · recipe in English
           </p>
-        )}
+          <h2 className="mt-3 text-4xl font-bold leading-tight sm:text-5xl">{recipe.title}</h2>
+          {reviewCount > 0 && (
+            <p className="mt-5 flex items-start gap-3 border border-warn-line bg-warn-tint px-4 py-3 text-base text-warn-dark">
+              <AlertIcon className="mt-1 shrink-0 text-lg" />
+              <span>
+                {reviewCount} {reviewCount === 1 ? "item needs" : "items need"} review. We mark anything the video did not
+                clearly say or show instead of guessing.
+              </span>
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap border-t border-line bg-[#f4f9fd]">
+          <Fact icon={<BowlIcon />} label="Ingredients" value={recipe.ingredients.length} />
+          <Fact icon={<CheckIcon />} label="Steps" value={steps.length} />
+          {durationSec ? <Fact icon={<ClockIcon />} label="Video length" value={formatTime(durationSec)} /> : null}
+        </div>
       </header>
 
-      <nav
-        aria-label="Recipe sections"
-        className="glass sticky top-3 z-20 mx-auto flex w-fit gap-1 rounded-full p-1 text-sm"
-      >
+      <nav aria-label="Recipe sections" className="panel sticky top-3 z-20 flex w-fit gap-1 p-1">
         {[
           ["#ingredients", "Ingredients"],
           ["#steps", "Steps"],
           ["#transcript", "Transcript"],
         ].map(([href, label]) => (
-          <a
-            key={href}
-            href={href}
-            className="rounded-full px-4 py-1.5 text-slate-200 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-          >
+          <a key={href} href={href} className="label px-4 py-2 text-ink hover:bg-brand-tint hover:text-brand-dark">
             {label}
           </a>
         ))}
       </nav>
 
       {recipe.warnings.length > 0 && (
-        <section aria-label="Warnings" className="glass rounded-2xl p-5">
-          <h3 className="flex items-center gap-2 font-display text-xl text-slate-50">
-            <AlertIcon className="text-amber-300" /> Warnings
+        <section aria-label="Warnings" className="panel p-5">
+          <h3 className="flex items-center gap-2 text-xl font-semibold">
+            <AlertIcon className="text-warn-dark" /> Warnings
           </h3>
-          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-slate-300 marker:text-amber-300">
+          <ul className="mt-3 list-disc space-y-1.5 pl-5 text-base text-ink marker:text-warn-dark">
             {recipe.warnings.map((w, i) => (
               <li key={i}>{w}</li>
             ))}
@@ -81,16 +78,16 @@ export default function RecipeView({ data, sourceLanguageName, durationSec }: Pr
       )}
 
       <section id="ingredients" aria-label="Ingredients" className="scroll-mt-20">
-        <h3 className="mb-4 font-display text-3xl text-slate-50">Ingredients</h3>
+        <h3 className="mb-4 text-3xl font-bold">Ingredients</h3>
         <IngredientList ingredients={recipe.ingredients} frames={frames} />
       </section>
 
       <section id="steps" aria-label="Steps" className="scroll-mt-20">
-        <h3 className="mb-5 font-display text-3xl text-slate-50">Steps</h3>
+        <h3 className="mb-5 text-3xl font-bold">Steps</h3>
         {steps.length === 0 ? (
-          <p className="text-sm text-slate-400">No steps were identified.</p>
+          <p className="text-muted">No steps were identified.</p>
         ) : (
-          <ol className="relative space-y-6 before:absolute before:bottom-4 before:left-5 before:top-4 before:w-px before:bg-gradient-to-b before:from-amber-300/60 before:via-white/15 before:to-transparent">
+          <ol className="relative space-y-6 before:absolute before:bottom-4 before:left-[21px] before:top-4 before:w-0.5 before:bg-brand/40">
             {steps.map((s) => (
               <StepCard key={s.order} step={s} frames={frames} sourceLanguageName={sourceLanguageName} />
             ))}
@@ -99,17 +96,17 @@ export default function RecipeView({ data, sourceLanguageName, durationSec }: Pr
       </section>
 
       <section id="transcript" aria-label="Transcript" className="scroll-mt-20">
-        <details className="glass rounded-2xl p-5">
-          <summary className="cursor-pointer font-display text-xl text-slate-50">
+        <details className="panel p-5">
+          <summary className="cursor-pointer text-xl font-semibold text-navy">
             Original transcript ({sourceLanguageName})
           </summary>
-          <ul className="mt-4 space-y-3 text-sm">
+          <ul className="mt-4 space-y-3 text-base">
             {transcript.segments.map((seg, i) => (
               <li key={i} className="flex gap-4">
-                <span className="inline-flex w-24 shrink-0 items-start gap-1 text-slate-400">
-                  <ClockIcon className="mt-0.5" /> {formatRange(seg.start, seg.end)}
+                <span className="label inline-flex w-28 shrink-0 items-start gap-1.5 pt-1.5 text-muted">
+                  <ClockIcon className="text-base" /> {formatRange(seg.start, seg.end)}
                 </span>
-                <span className="text-slate-200" lang={transcript.languageCode ?? undefined}>
+                <span className="text-ink" lang={transcript.languageCode ?? undefined}>
                   {seg.text}
                 </span>
               </li>
