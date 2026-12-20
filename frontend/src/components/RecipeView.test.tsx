@@ -16,8 +16,8 @@ const data: RecipeResponse = {
     source_language: "hi",
     output_language: "en",
     ingredients: [
-      { name: "ghee", original_text: "घी", quantity: null, unit: null, quantity_status: "missing", quantity_evidence: null, needs_review: true },
-      { name: "salt", original_text: "salt", quantity: "2", unit: "teaspoons", quantity_status: "stated", quantity_evidence: "2 teaspoons of salt", needs_review: false },
+      { name: "ghee", original_text: "घी", quantity: null, unit: null, quantity_status: "missing", quantity_evidence: null, estimate_basis: null, estimate_frame_refs: [], needs_review: true },
+      { name: "salt", original_text: "salt", quantity: "2", unit: "teaspoons", quantity_status: "stated", quantity_evidence: "2 teaspoons of salt", estimate_basis: null, estimate_frame_refs: [], needs_review: false },
     ],
     steps: [
       {
@@ -110,5 +110,39 @@ describe("winter theme pieces", () => {
     expect(withDuration).toContain('href="#ingredients"');
     expect(withDuration).toContain('href="#steps"');
     expect(withDuration).toContain('href="#transcript"');
+  });
+});
+
+describe("estimated quantities", () => {
+  const withEstimates: RecipeResponse = {
+    ...data,
+    recipe: {
+      ...data.recipe,
+      ingredients: [
+        { name: "almonds", original_text: "बादाम", quantity: "30", unit: "g", quantity_status: "visual_estimate", quantity_evidence: null,
+          estimate_basis: "a small handful going into the pan", estimate_frame_refs: [3], needs_review: true },
+        { name: "cashews", original_text: null, quantity: "20", unit: "g", quantity_status: "suggested", quantity_evidence: null,
+          estimate_basis: "typical for 1 kg carrot halwa", estimate_frame_refs: [], needs_review: true },
+        { name: "salt", original_text: null, quantity: "2", unit: "teaspoons", quantity_status: "stated", quantity_evidence: "2 teaspoons of salt",
+          estimate_basis: null, estimate_frame_refs: [], needs_review: false },
+      ],
+    },
+  };
+  const out = renderToStaticMarkup(<RecipeView data={withEstimates} sourceLanguageName="Hindi" />);
+
+  it("labels each kind of amount differently and never shows an estimate as plain", () => {
+    expect(out).toContain("≈ 30 g");
+    expect(out).toContain("≈ 20 g");
+    expect(out).toContain("Estimated from video");
+    expect(out).toContain("Suggested amount");
+    expect(out).toContain("a small handful going into the pan");
+    expect(out).toContain("typical for 1 kg carrot halwa");
+    expect(out).toContain("Said: “2 teaspoons of salt”");
+    expect(out).not.toMatch(/>30 g</); // the unmarked form must not appear
+    expect(out).not.toMatch(/>20 g</);
+  });
+
+  it("shows the frame an estimate was based on", () => {
+    expect(out).toContain("https://example.test/f3.jpg");
   });
 });

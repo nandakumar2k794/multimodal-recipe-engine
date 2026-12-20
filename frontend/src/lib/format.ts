@@ -20,18 +20,29 @@ export function formatRange(start: number | null, end: number | null): string {
 
 export interface QuantityDisplay {
   text: string;
-  tone: "ok" | "estimate" | "missing";
+  tone: "ok" | "estimate" | "suggested" | "missing";
   note: string | null;
 }
 
-/** Never shows a number the pipeline did not support; missing quantities are said plainly. */
-export function describeQuantity(i: Pick<Ingredient, "quantity" | "unit" | "quantity_status" | "quantity_evidence">): QuantityDisplay {
+type QuantityFields = Pick<Ingredient, "quantity" | "unit" | "quantity_status" | "quantity_evidence"> &
+  Partial<Pick<Ingredient, "estimate_basis">>;
+
+/**
+ * Said amounts, video estimates and suggested amounts are always visually and verbally distinct.
+ * An estimate is never shown without "≈", and missing quantities are said plainly.
+ */
+export function describeQuantity(i: QuantityFields): QuantityDisplay {
   const amount = [i.quantity, i.unit].filter((v) => v != null && v !== "").join(" ");
   if (i.quantity_status === "stated" && amount) {
     return { text: amount, tone: "ok", note: i.quantity_evidence ? `Said: “${i.quantity_evidence}”` : null };
   }
   if (i.quantity_status === "visual_estimate" && amount) {
-    return { text: `≈ ${amount}`, tone: "estimate", note: "Estimated from the video, not stated in speech" };
+    const why = i.estimate_basis ? `: ${i.estimate_basis}` : "";
+    return { text: `≈ ${amount}`, tone: "estimate", note: `Estimated from the video, not said${why}` };
+  }
+  if (i.quantity_status === "suggested" && amount) {
+    const why = i.estimate_basis ? `: ${i.estimate_basis}` : "";
+    return { text: `≈ ${amount}`, tone: "suggested", note: `Suggested typical amount, not said or shown${why}` };
   }
   return { text: "Quantity not stated", tone: "missing", note: "Check the video or adjust to taste" };
 }

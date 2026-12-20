@@ -47,3 +47,18 @@ describe("formatBytes", () => {
   });
 });
 
+
+describe("describeQuantity for estimates", () => {
+  const base = { quantity: "30", unit: "g", quantity_evidence: null };
+  it("marks video estimates and suggestions as approximate with their reason", () => {
+    const v = describeQuantity({ ...base, quantity_status: "visual_estimate", estimate_basis: "a small handful" });
+    expect(v).toEqual({ text: "≈ 30 g", tone: "estimate", note: "Estimated from the video, not said: a small handful" });
+    const s = describeQuantity({ ...base, quantity_status: "suggested", estimate_basis: "typical for 1 kg carrots" });
+    expect(s.tone).toBe("suggested");
+    expect(s.text).toBe("≈ 30 g");
+    expect(s.note).toBe("Suggested typical amount, not said or shown: typical for 1 kg carrots");
+  });
+  it("falls back to 'not stated' when an estimate has no amount", () => {
+    expect(describeQuantity({ quantity: null, unit: null, quantity_evidence: null, quantity_status: "suggested" }).tone).toBe("missing");
+  });
+});

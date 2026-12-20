@@ -46,7 +46,7 @@ export interface VideoStatus {
   error?: { stage: string; code: string; message: string };
 }
 
-export type QuantityStatus = "stated" | "visual_estimate" | "missing";
+export type QuantityStatus = "stated" | "visual_estimate" | "suggested" | "missing";
 export type Alignment = "confirmed" | "speech_only" | "visual_only" | "conflict";
 
 export interface Ingredient {
@@ -56,6 +56,8 @@ export interface Ingredient {
   unit: string | null;
   quantity_status: QuantityStatus;
   quantity_evidence: string | null;
+  estimate_basis: string | null;
+  estimate_frame_refs: number[];
   needs_review: boolean;
 }
 

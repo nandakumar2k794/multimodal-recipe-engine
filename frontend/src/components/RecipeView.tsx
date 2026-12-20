@@ -82,7 +82,7 @@ export default function RecipeView({ data, sourceLanguageName, durationSec }: Pr
 
       <section id="ingredients" aria-label="Ingredients" className="scroll-mt-20">
         <h3 className="mb-4 font-display text-3xl text-slate-50">Ingredients</h3>
-        <IngredientList ingredients={recipe.ingredients} />
+        <IngredientList ingredients={recipe.ingredients} frames={frames} />
       </section>
 
       <section id="steps" aria-label="Steps" className="scroll-mt-20">
