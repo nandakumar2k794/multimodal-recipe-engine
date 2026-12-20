@@ -1,5 +1,4 @@
 import type { Status } from "../api/types";
-import { CheckIcon } from "./icons";
 
 const STAGES: { status: Status; label: string; hint: string }[] = [
   { status: "QUEUED", label: "Queued", hint: "Waiting for a free worker" },
@@ -21,43 +20,40 @@ export const STAGE_LABELS: Record<Status, string> = {
   FAILED: "Failed",
 };
 
+/** Six film frames: finished stages are filled, the current one pulses. */
 export default function ProgressTimeline({ status }: { status: Status }) {
   const active = STAGES.findIndex((s) => s.status === status);
+  const current = status === "COMPLETED" ? null : STAGES[active];
   return (
-    <ol className="panel mt-8 p-6" aria-label="Processing progress">
-      {STAGES.map((s, i) => {
-        const done = i < active || status === "COMPLETED";
-        const current = i === active && status !== "COMPLETED";
-        return (
-          <li
-            key={s.status}
-            aria-current={i === active ? "step" : undefined}
-            className="relative flex items-start gap-4 py-3"
-          >
-            {i < STAGES.length - 1 && (
+    <div className="hard">
+      <ol className="grid grid-cols-2 gap-px bg-navy sm:grid-cols-3 lg:grid-cols-6" aria-label="Processing progress">
+        {STAGES.map((s, i) => {
+          const done = i < active || status === "COMPLETED";
+          const isCurrent = i === active && status !== "COMPLETED";
+          return (
+            <li
+              key={s.status}
+              aria-current={i === active ? "step" : undefined}
+              className={`bg-white p-4 ${isCurrent ? "pulse-ring relative z-10 outline outline-4 -outline-offset-4 outline-brand" : ""}`}
+            >
               <span
                 aria-hidden="true"
-                className={`absolute left-4 top-12 h-[calc(100%-1.5rem)] w-px ${done ? "bg-brand" : "bg-line"}`}
+                className={`block h-2 w-full ${done ? "bg-brand" : isCurrent ? "bg-brand-light" : "bg-line"}`}
               />
-            )}
-            <span
-              className={`relative flex h-8 w-8 shrink-0 items-center justify-center text-sm font-semibold ${
-                done
-                  ? "bg-brand text-white"
-                  : current
-                    ? "pulse-ring border-2 border-brand bg-brand-tint text-brand-dark"
-                    : "border border-line bg-white text-muted"
-              }`}
-            >
-              {done ? <CheckIcon /> : i + 1}
-            </span>
-            <div className="pt-0.5">
-              <p className={done ? "text-ink" : current ? "font-semibold text-navy" : "text-muted"}>{s.label}</p>
-              {current && <p className="text-sm text-muted">{s.hint}</p>}
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+              <span className={`label mt-3 block ${done || isCurrent ? "text-brand-dark" : "text-muted"}`}>
+                {done ? "Done" : isCurrent ? "In progress" : "Waiting"} · {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className={`mt-1 block text-base font-semibold ${done || isCurrent ? "text-navy" : "text-muted"}`}>{s.label}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {current && (
+        <p className="border-t-2 border-navy bg-brand-tint px-4 py-3 text-base text-navy">
+          <span className="label mr-3 text-brand-dark">Now</span>
+          {current.hint}
+        </p>
+      )}
+    </div>
   );
 }

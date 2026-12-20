@@ -2,16 +2,17 @@ import { useEffect, useState, type DragEvent, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, ApiError, uploadFile } from "../api/client";
 import type { LanguageOption } from "../api/types";
-import { AlertIcon, CheckIcon, ClockIcon, EarIcon, EyeIcon, ShieldIcon, UploadIcon } from "../components/icons";
+import AlignmentDiagram from "../components/AlignmentDiagram";
+import { AlertIcon, UploadIcon } from "../components/icons";
 import { formatBytes } from "../lib/format";
 import { validateFile } from "../lib/validateFile";
 
 type Phase = "idle" | "preparing" | "uploading" | "starting";
 
-const FACTS = [
-  { icon: ClockIcon, label: "Length", value: "Up to about 10 minutes" },
-  { icon: EarIcon, label: "Languages", value: "Hindi, Tamil, Telugu, Malayalam, English" },
-  { icon: EyeIcon, label: "Format", value: "MP4, MOV or WebM, up to 500 MB" },
+const HOW_IT_WORKS = [
+  { n: "01", title: "Upload", text: "Drop in a cooking video and pick the language spoken in it." },
+  { n: "02", title: "We listen and look", text: "Speech is transcribed. Frames are checked for ingredients and actions." },
+  { n: "03", title: "Review the recipe", text: "Steps are timed against the video. Anything unsure is flagged for you." },
 ];
 
 export default function UploadPage() {
@@ -75,124 +76,129 @@ export default function UploadPage() {
   }
 
   const canSubmit = !busy && file !== null && source !== "" && validateFile(file) === null;
+  const status =
+    phase === "preparing" ? "Preparing upload…" : phase === "starting" ? "Starting processing…" : null;
 
   return (
-    <main className="mx-auto grid max-w-6xl gap-10 px-4 pb-12 pt-10 lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start lg:pt-16">
-      <section>
-        <p className="chip label">Cooking video in · Trustworthy recipe out</p>
-        <h1 className="mt-6 text-balance text-4xl font-bold leading-[1.08] sm:text-5xl lg:text-6xl">
-          Turn any cooking video into a recipe you can <span className="text-brand">trust</span>
-        </h1>
-        <p className="label mt-8 flex items-center gap-4 text-muted">
-          Speech plus vision, in your language
-          <span className="h-px flex-1 bg-[#8fb7da]" aria-hidden="true" />
-        </p>
-        <p className="mt-6 max-w-2xl text-lg text-ink">
-          Upload a cooking video and get a structured recipe. We combine <strong>what is said</strong> with{" "}
-          <strong>what is shown</strong>, keep the original words, and flag anything we are not sure about instead of
-          guessing quantities.
-        </p>
-
-        <dl className="panel-soft mt-10 grid sm:grid-cols-3">
-          {FACTS.map(({ icon: FactIcon, label, value }) => (
-            <div key={label} className="border-t border-line px-4 py-4 first:border-t-0 sm:border-l sm:border-t-0 sm:first:border-l-0">
-              <dt className="label flex items-center gap-2 text-muted">
-                <FactIcon className="text-base text-brand" /> {label}
-              </dt>
-              <dd className="mt-1 text-base font-semibold text-navy">{value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <ul className="mt-8 grid gap-3 text-base sm:grid-cols-2" aria-label="What makes it trustworthy">
-          <li className="flex items-start gap-3">
-            <ShieldIcon className="mt-1 shrink-0 text-xl text-brand" />
-            <span>Quantities that were never said are labelled as estimates, or left blank.</span>
-          </li>
-          <li className="flex items-start gap-3">
-            <EyeIcon className="mt-1 shrink-0 text-xl text-brand" />
-            <span>Each step shows the video frames it is based on.</span>
-          </li>
-        </ul>
+    <main>
+      <section className="hero-band">
+        <div className="mx-auto max-w-6xl px-4 pb-28 pt-12 lg:pt-16">
+          <p className="label text-brand-light">Multilingual cooking video → structured recipe</p>
+          <h1 className="mt-4 max-w-4xl text-balance text-4xl font-bold leading-[1.05] text-white sm:text-5xl lg:text-6xl">
+            Every word. Every step.{" "}
+            <span className="text-brand-light">One recipe you can trust.</span>
+          </h1>
+          <p className="mt-5 max-w-2xl text-lg text-[#c9def2]">
+            We listen to what the cook says and look at what they do, line the two up on one clock, and flag anything
+            we are not sure about instead of guessing quantities.
+          </p>
+          <AlignmentDiagram className="mt-10" />
+        </div>
       </section>
 
-      <form onSubmit={onSubmit} className="panel lg:sticky lg:top-6">
-        <p className="label flex items-center gap-2 bg-ok px-5 py-2.5 text-white">
-          <CheckIcon className="text-base" /> Ready to upload
-        </p>
-        <div className="space-y-6 p-5">
-          <fieldset disabled={busy}>
-            <legend className="label mb-3 text-muted">Language spoken in the video</legend>
-            <div role="radiogroup" aria-label="Spoken language" className="flex flex-wrap gap-2">
-              {languages.map((l) => (
-                <button
-                  key={l.code}
-                  type="button"
-                  role="radio"
-                  aria-checked={l.code === source}
-                  onClick={() => setSource(l.code)}
-                  className="choice px-4 py-2 text-base"
-                >
-                  {l.name}
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          <label
-            onDragOver={(e) => {
-              e.preventDefault();
-              if (!busy) setDragging(true);
-            }}
-            onDragLeave={() => setDragging(false)}
-            onDrop={onDrop}
-            className={`flex cursor-pointer flex-col items-center justify-center border-2 border-dashed px-4 py-9 text-center transition focus-within:outline focus-within:outline-2 focus-within:outline-brand ${
-              dragging ? "border-brand bg-brand-tint" : "border-[#8fb7da] bg-[#f4f9fd] hover:border-brand"
-            } ${busy ? "pointer-events-none opacity-60" : ""}`}
-          >
-            <input
-              type="file"
-              accept="video/mp4,video/quicktime,video/webm"
-              disabled={busy}
-              onChange={(e) => choose(e.target.files?.[0] ?? null)}
-              className="sr-only"
-            />
-            <UploadIcon className="text-4xl text-brand" />
-            {file ? (
-              <>
-                <span className="mt-3 max-w-full break-all text-base font-semibold text-navy">{file.name}</span>
-                <span className="mt-1 text-sm text-muted">{formatBytes(file.size)} · click to choose a different file</span>
-              </>
-            ) : (
-              <>
-                <span className="mt-3 text-base font-semibold text-navy">Drop your video here or click to browse</span>
-                <span className="mt-1 text-sm text-muted">MP4, MOV or WebM</span>
-              </>
-            )}
-          </label>
-
-          {phase === "uploading" && (
-            <div aria-label="Upload progress">
-              <div className="h-2 bg-[#dbe8f4]">
-                <div className="h-full bg-brand transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
+      <section className="relative z-10 mx-auto -mt-16 max-w-6xl px-4">
+        <form onSubmit={onSubmit} className="hard">
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
+            <fieldset disabled={busy} className="border-b-2 border-navy p-5 sm:p-6 lg:border-b-0 lg:border-r-2">
+              <legend className="contents">
+                <span className="label text-brand-dark">01 · Language in the video</span>
+              </legend>
+              <div role="radiogroup" aria-label="Spoken language" className="seg-group mt-4">
+                {languages.map((l) => (
+                  <button
+                    key={l.code}
+                    type="button"
+                    role="radio"
+                    aria-checked={l.code === source}
+                    onClick={() => setSource(l.code)}
+                    className="seg text-base"
+                  >
+                    {l.name}
+                  </button>
+                ))}
               </div>
-              <p className="mt-2 text-sm text-ink">Uploading… {Math.round(progress * 100)}%</p>
+              <p className="mt-4 text-sm text-muted">
+                Pick the language actually spoken. Transcription runs in that language, so a wrong choice gives a wrong
+                transcript.
+              </p>
+            </fieldset>
+
+            <div className="p-5 sm:p-6">
+              <p className="label text-brand-dark">02 · Your video</p>
+              <label
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (!busy) setDragging(true);
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={onDrop}
+                className={`film mt-4 block cursor-pointer focus-within:outline focus-within:outline-4 focus-within:outline-brand ${
+                  busy ? "pointer-events-none opacity-60" : ""
+                }`}
+              >
+                <input
+                  type="file"
+                  accept="video/mp4,video/quicktime,video/webm"
+                  disabled={busy}
+                  onChange={(e) => choose(e.target.files?.[0] ?? null)}
+                  className="sr-only"
+                />
+                <span
+                  className={`flex flex-col items-center justify-center border-2 border-dashed px-4 py-8 text-center text-white transition ${
+                    dragging ? "border-white bg-brand" : "border-brand-light bg-navy-2 hover:bg-[#173372]"
+                  }`}
+                >
+                  <UploadIcon className="text-4xl text-brand-light" />
+                  {file ? (
+                    <>
+                      <span className="mt-3 max-w-full break-all text-base font-semibold">{file.name}</span>
+                      <span className="mt-1 text-sm text-[#c9def2]">{formatBytes(file.size)} · click to choose a different file</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="mt-3 text-base font-semibold">Drop your video here, or click to browse</span>
+                      <span className="mt-1 text-sm text-[#c9def2]">MP4, MOV or WebM</span>
+                    </>
+                  )}
+                </span>
+              </label>
+
+              {phase === "uploading" && (
+                <div className="mt-4" aria-label="Upload progress">
+                  <div className="h-4 border-2 border-navy bg-white">
+                    <div className="h-full bg-brand transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
+                  </div>
+                  <p className="mt-2 text-sm text-ink">Uploading… {Math.round(progress * 100)}%</p>
+                </div>
+              )}
+              {status && <p className="mt-4 text-sm text-ink">{status}</p>}
+
+              {error && (
+                <p role="alert" className="mt-4 flex items-start gap-2 border-2 border-danger-dark bg-danger-tint px-3 py-2 text-sm text-danger-dark">
+                  <AlertIcon className="mt-0.5 shrink-0 text-base" /> {error}
+                </p>
+              )}
             </div>
-          )}
-          {phase === "preparing" && <p className="text-sm text-ink">Preparing upload…</p>}
-          {phase === "starting" && <p className="text-sm text-ink">Starting processing…</p>}
+          </div>
 
-          {error && (
-            <p role="alert" className="flex items-start gap-2 border border-[#e5a3a3] bg-danger-tint px-3 py-2 text-sm text-danger-dark">
-              <AlertIcon className="mt-0.5 shrink-0 text-base" /> {error}
-            </p>
-          )}
+          <div className="flex flex-col gap-4 border-t-2 border-navy bg-brand-tint px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p className="label text-muted">Up to about 10 minutes · 500 MB · English output</p>
+            <button type="submit" disabled={!canSubmit} className="btn-hard px-8 py-3 text-base">
+              Create recipe
+            </button>
+          </div>
+        </form>
 
-          <button type="submit" disabled={!canSubmit} className="btn-primary w-full px-6 py-3 text-base">
-            Create recipe
-          </button>
-        </div>
-      </form>
+        <ol className="mt-10 grid gap-5 pb-4 md:grid-cols-3" aria-label="How it works">
+          {HOW_IT_WORKS.map((s) => (
+            <li key={s.n} className="hard-sm p-5">
+              <span className="font-mono text-3xl font-bold text-brand">{s.n}</span>
+              <h2 className="mt-2 text-xl font-bold">{s.title}</h2>
+              <p className="mt-1 text-base text-ink">{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
     </main>
   );
 }

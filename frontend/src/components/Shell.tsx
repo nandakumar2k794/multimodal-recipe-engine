@@ -8,15 +8,15 @@ export default function Shell({ children }: { children: ReactNode }) {
     <div className="relative min-h-screen">
       <Snowfall />
       <div className="relative z-10 flex min-h-screen flex-col">
-        <header className="border-b border-line bg-white">
+        <header className="border-b border-white/10 bg-navy">
           <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4">
-            <Link to="/" className="flex items-center gap-3 text-navy">
-              <span className="flex h-8 w-8 items-center justify-center bg-navy text-xl text-white">
+            <Link to="/" className="flex items-center gap-3 text-white">
+              <span className="flex h-8 w-8 items-center justify-center bg-brand text-xl text-white">
                 <BowlIcon />
               </span>
-              <span className="text-base font-semibold">Recipe Engine</span>
+              <span className="text-base font-semibold tracking-tight">Recipe Engine</span>
             </Link>
-            <p className="label hidden text-muted sm:block">हिन्दी · தமிழ் · తెలుగు · മലയാളം · English</p>
+            <p className="label hidden text-brand-light sm:block">हिन्दी · தமிழ் · తెలుగు · മലയാളം · English</p>
           </div>
         </header>
 

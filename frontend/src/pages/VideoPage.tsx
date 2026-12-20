@@ -52,44 +52,71 @@ export default function VideoPage() {
   const sourceName = languages.find((l) => l.code === sourceCode)?.name ?? sourceCode.toUpperCase();
   const processing = video !== null && video.status !== "FAILED" && !data;
 
-  return (
-    <main className="mx-auto max-w-4xl px-4 pb-12 pt-8">
-      <Link to="/" className="label text-brand-dark hover:underline">
+  const crumb = (
+    <div className="mx-auto flex max-w-6xl flex-wrap items-baseline gap-x-4 gap-y-1 px-4 pt-5">
+      <Link to="/" className="label border-b-2 border-brand pb-0.5 text-brand-dark hover:bg-brand-tint">
         ← New video
       </Link>
-      <p className="mt-3 break-all text-sm text-ink/80">{video?.filename ?? "Loading…"}</p>
+      <span className="break-all text-sm text-ink/80">{video?.filename ?? "Loading…"}</span>
+    </div>
+  );
 
-      {processing && (
-        <section className="mt-6">
-          <h1 className="text-3xl font-bold sm:text-4xl">Cooking up your recipe</h1>
-          <p className="mt-2 text-lg text-ink">This usually takes one to three minutes. You can leave this page open.</p>
-        </section>
-      )}
+  if (data) {
+    return (
+      <main>
+        {crumb}
+        <div className="mt-4">
+          <RecipeView data={data} sourceLanguageName={sourceName} durationSec={video?.durationSec} />
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main>
+      {crumb}
 
       {error && (
-        <p role="alert" className="mt-4 flex items-start gap-2 border border-[#e5a3a3] bg-danger-tint px-4 py-3 text-base text-danger-dark">
-          <AlertIcon className="mt-1 shrink-0" /> {error}
-        </p>
-      )}
-
-      {video?.status === "FAILED" && (
-        <div role="alert" className="panel mt-8 border-[#e5a3a3] p-6">
-          <p className="flex items-center gap-2 text-xl font-semibold text-danger-dark">
-            <AlertIcon /> We could not finish this video
+        <div className="mx-auto mt-4 max-w-6xl px-4">
+          <p role="alert" className="flex items-start gap-2 border-2 border-danger-dark bg-danger-tint px-4 py-3 text-base text-danger-dark">
+            <AlertIcon className="mt-1 shrink-0" /> {error}
           </p>
-          <p className="mt-2 text-base text-ink">
-            {video.error?.message ?? "No details were recorded."}
-            {video.error?.stage ? ` (during ${video.error.stage.toLowerCase().replace(/_/g, " ")})` : ""}
-          </p>
-          <Link to="/" className="btn-primary mt-5 inline-block px-5 py-2.5 text-base">
-            Try another video
-          </Link>
         </div>
       )}
 
-      {processing && <ProgressTimeline status={video.status} />}
+      {video?.status === "FAILED" && (
+        <div className="mx-auto mt-6 max-w-6xl px-4">
+          <div role="alert" className="hard border-danger-dark p-6">
+            <p className="flex items-center gap-2 text-xl font-bold text-danger-dark">
+              <AlertIcon /> We could not finish this video
+            </p>
+            <p className="mt-2 text-base text-ink">
+              {video.error?.message ?? "No details were recorded."}
+              {video.error?.stage ? ` (during ${video.error.stage.toLowerCase().replace(/_/g, " ")})` : ""}
+            </p>
+            <Link to="/" className="btn-hard mt-5 inline-block px-6 py-2.5 text-base">
+              Try another video
+            </Link>
+          </div>
+        </div>
+      )}
 
-      {data && <RecipeView data={data} sourceLanguageName={sourceName} durationSec={video?.durationSec} />}
+      {processing && (
+        <>
+          <section className="hero-band mt-5">
+            <div className="mx-auto max-w-6xl px-4 pb-24 pt-10">
+              <p className="label text-brand-light">Processing</p>
+              <h1 className="mt-3 text-4xl font-bold leading-tight text-white sm:text-5xl">Cooking up your recipe</h1>
+              <p className="mt-3 max-w-2xl text-lg text-[#c9def2]">
+                This usually takes one to three minutes. You can leave this page open.
+              </p>
+            </div>
+          </section>
+          <section className="relative z-10 mx-auto -mt-14 max-w-6xl px-4 pb-10">
+            <ProgressTimeline status={video.status} />
+          </section>
+        </>
+      )}
     </main>
   );
 }
