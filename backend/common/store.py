@@ -96,10 +96,15 @@ class VideoStore:
         for i, (k, v) in enumerate(extra.items()):
             names[f"#e{i}"], values[f":e{i}"] = k, v
             sets.append(f"#e{i} = :e{i}")
+        expression = "SET " + ", ".join(sets)
+        if status is not Status.FAILED and "error" not in extra:
+            # A video that moves on (a retry, a re-run) must not keep the error of an earlier failure.
+            names["#err"] = "error"
+            expression += " REMOVE #err"
         try:
             self.table.update_item(
                 Key={"PK": _pk(video_id), "SK": "META"},
-                UpdateExpression="SET " + ", ".join(sets),
+                UpdateExpression=expression,
                 ConditionExpression="attribute_exists(PK)",
                 ExpressionAttributeNames=names,
                 ExpressionAttributeValues=to_dynamo(values),

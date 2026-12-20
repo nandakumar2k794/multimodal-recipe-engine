@@ -71,6 +71,24 @@ def test_update_status_and_failure(store):
         store.update_status("nope", Status.QUEUED)  # must not create a phantom record
 
 
+def test_a_later_success_clears_the_earlier_failure(store):
+    _create(store)
+    store.mark_failed("v1", "GENERATING_RECIPE", "MODEL_OUTPUT_INVALID", "unusable answer")
+    assert store.get_meta("v1")["error"]["code"] == "MODEL_OUTPUT_INVALID"
+
+    store.update_status("v1", Status.GENERATING_RECIPE)  # re-run starts
+    assert "error" not in store.get_meta("v1")
+    store.update_status("v1", Status.COMPLETED, modelId="m")
+    meta = store.get_meta("v1")
+    assert meta["status"] == "COMPLETED" and "error" not in meta and meta["modelId"] == "m"
+
+    # a failure still records its error, and one update to FAILED keeps what it was given
+    store.mark_failed("v1", "TRANSCRIBING", "NO_SPEECH", "no speech")
+    assert store.get_meta("v1")["error"] == {"stage": "TRANSCRIBING", "code": "NO_SPEECH", "message": "no speech"}
+    store.update_status("v1", Status.FAILED)  # status written again without a new error: the old one stays
+    assert store.get_meta("v1")["error"]["code"] == "NO_SPEECH"
+
+
 def test_detail_items(store):
     _create(store)
     assert store.get_transcript("v1") is None and store.get_recipe("v1") is None
