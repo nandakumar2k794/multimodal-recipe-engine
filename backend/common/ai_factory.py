@@ -13,6 +13,7 @@ def build_recipe_ai() -> RecipeAI:
         max_frames_per_call=settings.max_frames_per_call,
         frame_max_tokens=settings.frame_max_tokens,
         recipe_max_tokens=settings.recipe_max_tokens,
+        estimate_quantities=settings.estimate_quantities,
     )
 
 

@@ -8,21 +8,23 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from dataclasses import dataclass
 from typing import Callable, List, Sequence, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
 from common import prompts
-from common.guardrails import apply_guardrails
+from common.guardrails import apply_guardrails, check_ingredient
 from common.json_utils import extract_json
 from common.languages import get_language
-from common.model_client import ImagePart, ModelClient, ModelRequest, ModelResponse, Part, TextPart
+from common.model_client import ImagePart, ModelClient, ModelInvocationError, ModelRequest, ModelResponse, Part, TextPart
 from schemas.recipe import FrameObservation, Recipe, TranscriptSegment
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T")
 MAX_RETRY_TOKENS = 32768
+_QUANTITY_REMARK = re.compile(r"quantit|amount", re.IGNORECASE)
 
 
 class ModelOutputError(RuntimeError):
@@ -56,8 +58,12 @@ class RecipeAI:
         max_frames_per_call: int = 6,
         frame_max_tokens: int = 2048,
         recipe_max_tokens: int = 4096,
+        estimate_quantities: bool = False,
+        estimate_max_tokens: int = 4096,
     ):
         self.client = client
+        self.estimate_quantities = estimate_quantities
+        self.estimate_max_tokens = estimate_max_tokens
         self.max_frames_per_call = max(1, max_frames_per_call)
         self.frame_max_tokens = frame_max_tokens
         self.recipe_max_tokens = recipe_max_tokens
@@ -167,7 +173,84 @@ class RecipeAI:
             )
             for step in recipe.steps:  # set by us, not guessed by the model
                 step.original_language = src.code if step.original_text else None
+            # The model's own remarks about quantities are written before estimates exist and go stale.
+            # The system writes accurate ones (guardrails and _summarize_quantities) from the final data.
+            recipe.warnings = [w for w in recipe.warnings if not _QUANTITY_REMARK.search(w)]
             return recipe
 
         recipe = self._call_json(parts, prompts.RECIPE_SYSTEM, self.recipe_max_tokens, parse)
-        return apply_guardrails(recipe, segments, (o.frame_index for o in observations))
+        frame_indexes = [o.frame_index for o in observations]
+        recipe = apply_guardrails(recipe, segments, frame_indexes)
+        if self.estimate_quantities:
+            recipe = self.estimate_missing_quantities(recipe, observations)
+        return self._summarize_quantities(recipe)
+
+    @staticmethod
+    def _summarize_quantities(recipe: Recipe) -> Recipe:
+        """Deterministic warnings about quantity quality, so they always match the final ingredient data."""
+        estimated = [i.name for i in recipe.ingredients if i.quantity_status in ("visual_estimate", "suggested")]
+        missing = [i.name for i in recipe.ingredients if i.quantity_status == "missing"]
+        if estimated:
+            recipe.warnings.append(
+                "Approximate amounts, not said in the video: " + ", ".join(estimated) + ". Treat them as a starting point."
+            )
+        if missing:
+            recipe.warnings.append("No amount could be given for: " + ", ".join(missing) + ".")
+        return recipe
+
+    # ---- labelled estimates for quantities nobody stated ------------------
+    def estimate_missing_quantities(self, recipe: Recipe, observations: Sequence[FrameObservation]) -> Recipe:
+        """Second, focused pass: propose labelled estimates only for ingredients with no quantity.
+
+        Stated quantities are never touched. Every proposal goes through the same per-ingredient guardrails,
+        and a failure here never fails the recipe.
+        """
+        targets = [i for i in recipe.ingredients if i.quantity_status == "missing" and i.quantity is None]
+        if not targets:
+            return recipe
+        payload = {
+            "dish": recipe.title,
+            "known_ingredients": [
+                {"name": i.name, "quantity": i.quantity, "unit": i.unit}
+                for i in recipe.ingredients if i.quantity_status == "stated"
+            ],
+            "needs_estimate": [i.name for i in targets],
+            "visual_observations": [
+                {"frame_index": o.frame_index, "timestamp_sec": o.timestamp_sec, "description": o.description,
+                 "ingredients": o.ingredients, "action": o.action}
+                for o in observations
+            ],
+        }
+        parts: List[Part] = [
+            TextPart("Input (JSON):\n" + json.dumps(payload, ensure_ascii=False)),
+            TextPart(prompts.ESTIMATE_USER_SCHEMA),
+        ]
+
+        def parse(data: object) -> List[dict]:
+            items = data["estimates"] if isinstance(data, dict) else data  # type: ignore[index]
+            if not isinstance(items, list):
+                raise ValueError("'estimates' must be a list")
+            return [x for x in items if isinstance(x, dict)]
+
+        try:
+            estimates = self._call_json(parts, prompts.ESTIMATE_SYSTEM, self.estimate_max_tokens, parse)
+        except (ModelOutputError, ModelInvocationError) as exc:
+            logger.warning("Quantity estimation skipped: %s", exc)
+            recipe.warnings.append("Approximate quantities could not be generated for the missing amounts.")
+            return recipe
+
+        by_name = {t.name.strip().lower(): t for t in targets}
+        valid_frames = {o.frame_index for o in observations}
+        for est in estimates:
+            ing = by_name.get(str(est.get("name", "")).strip().lower())
+            status = est.get("quantity_status")
+            quantity = est.get("quantity")
+            if ing is None or status not in ("visual_estimate", "suggested") or quantity in (None, ""):
+                continue  # unknown name, "missing", or no amount: leave the ingredient exactly as it was
+            ing.quantity, ing.unit = str(quantity), (str(est["unit"]) if est.get("unit") else None)
+            ing.quantity_status = status
+            ing.estimate_basis = est.get("estimate_basis") or None
+            ing.estimate_frame_refs = [f for f in est.get("estimate_frame_refs", []) if isinstance(f, int)]
+            ing.needs_review = True
+            check_ingredient(ing, "", valid_frames, recipe.warnings)  # same sanity and evidence rules as everything else
+        return recipe

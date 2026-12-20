@@ -19,6 +19,7 @@ class ModelSettings:
     max_frames_per_call: int = 6
     frame_max_tokens: int = 2048
     recipe_max_tokens: int = 16384
+    estimate_quantities: bool = True  # labelled estimates for quantities nobody stated
 
     @classmethod
     def from_env(cls, env: Optional[Mapping[str, str]] = None) -> "ModelSettings":
@@ -36,4 +37,5 @@ class ModelSettings:
             max_frames_per_call=int(env.get("BEDROCK_MAX_FRAMES_PER_CALL", "6")),
             frame_max_tokens=int(env.get("BEDROCK_FRAME_MAX_TOKENS", "2048")),
             recipe_max_tokens=int(env.get("BEDROCK_RECIPE_MAX_TOKENS", "16384")),
+            estimate_quantities=env.get("ESTIMATE_MISSING_QUANTITIES", "true").strip().lower() not in ("0", "false", "no", "off"),
         )

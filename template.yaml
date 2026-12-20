@@ -23,6 +23,11 @@ Parameters:
   MaxUploadBytes:
     Type: Number
     Default: 524288000
+  EstimateMissingQuantities:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+    Description: Give labelled approximate amounts for ingredients whose quantity was not said. 'false' leaves them blank.
   MaxFrames:
     Type: Number
     Default: 40
@@ -44,6 +49,7 @@ Globals:
         ALLOWED_ORIGIN: !Ref AllowedOrigin
         FRAME_COUNT: !Ref FrameCount
         MAX_VIDEO_SECONDS: !Ref MaxVideoSeconds
+        ESTIMATE_MISSING_QUANTITIES: !Ref EstimateMissingQuantities
         MAX_FRAMES: !Ref MaxFrames
         FRAME_INTERVAL_SEC: !Ref FrameIntervalSec
 
