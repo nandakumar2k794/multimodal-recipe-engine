@@ -90,3 +90,104 @@ export const CloseIcon = (p: IconProps) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </Icon>
 );
+
+/* ---- service glyphs and player controls used by the architecture simulator ---- */
+export const BrowserIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 5h18v14H3zM3 9h18" />
+    <path d="M6 7h.01M9 7h.01" />
+  </Icon>
+);
+
+export const HostingIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5 4 4 0 0 1 17.5 18H7Z" />
+  </Icon>
+);
+
+export const GatewayIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4" />
+  </Icon>
+);
+
+export const LambdaIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 4h4l7 16M14 12l-8 8" />
+  </Icon>
+);
+
+export const WorkflowIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3 4h6v5H3zM15 4h6v5h-6zM9 15h6v5H9z" />
+    <path d="M6 9v3h12V9M12 12v3" />
+  </Icon>
+);
+
+export const BucketIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 7h14l-1.5 13h-11L5 7Z" />
+    <path d="M5 7c0-1.4 3.1-2.5 7-2.5s7 1.1 7 2.5" />
+  </Icon>
+);
+
+export const DatabaseIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 6c0 1.7 3.6 3 8 3s8-1.3 8-3-3.6-3-8-3-8 1.3-8 3Z" />
+    <path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+  </Icon>
+);
+
+export const WaveIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 12h.01M7 8v8M10 5v14M13 9v6M16 7v10M19 11v2" />
+  </Icon>
+);
+
+export const BrainIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2 2-6Z" />
+  </Icon>
+);
+
+export const PlayIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M7 5l12 7-12 7V5Z" />
+  </Icon>
+);
+
+export const PauseIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M8 5v14M16 5v14" />
+  </Icon>
+);
+
+export const PrevIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 5v14M19 5 9 12l10 7V5Z" />
+  </Icon>
+);
+
+export const NextIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M18 5v14M5 5l10 7-10 7V5Z" />
+  </Icon>
+);
+
+export const ReplayIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4h4" />
+  </Icon>
+);
+
+export const ExpandIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+  </Icon>
+);
+
+export const NotesIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 4h14v16H5zM8 9h8M8 13h8M8 17h5" />
+  </Icon>
+);

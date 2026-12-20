@@ -51,6 +51,25 @@ The browser never talks to Bedrock, Transcribe or Step Functions. It only calls 
 
 ---
 
+### Architecture simulator (for presentations)
+
+The app includes a separate full-screen page that animates this architecture, built for explaining the system live: **`/simulator`** (also linked as "How it works" in the header). Packets travel along the real paths between the services, the services involved in each step light up, and a live panel shows the S3 objects and DynamoDB items appearing as they would in the real system.
+
+| Mode | What it shows |
+|---|---|
+| **Video to recipe** | Ten steps, from opening the app to the finished recipe |
+| **When something fails** | The Transcribe timeout, the failure handler, how the user sees it, and crash handling |
+| **Why trust the recipe** | The guardrails: quote checks, sanity checks, labelled estimates, step timing |
+| **Live** | Follows a real video's actual status from the deployed API, looping the animation for the current stage |
+
+Controls: `Space` or `→` next step, `←` back, `P` play or pause, `R` replay the step, `N` talking points, `F` fullscreen, `1` to `4` switch mode, `Esc` close panels. Click any service for its configuration and permissions. Speed (0.5x to 2x) and auto-advance are in the top bar. Users who prefer reduced motion get each step's finished state instead of animation.
+
+Deep links (all parts optional): `/simulator?scenario=failure&step=2&t=3000&paused=1&node=ddb&notes=1`, or `/simulator?video=<videoId>` to follow one video live.
+
+The diagram and the scenarios are data (`frontend/src/simulator/architecture.ts` and `scenarios.ts`). Tests check that every connector starts and ends on the right service, that all lines are horizontal or vertical, and that every scenario only refers to real services and connectors, so the picture cannot silently drift from the layout.
+
+---
+
 ## 2. AWS services at a glance
 
 | Service | Role in this project | Created by |

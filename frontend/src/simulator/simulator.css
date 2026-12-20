@@ -1,0 +1,341 @@
+/* Architecture simulator: stage, diagram effects and presenter chrome. Plain CSS so it stays isolated. */
+
+.sim-stage {
+  color: #e8f3fd;
+  background:
+    radial-gradient(900px 480px at 85% -10%, rgba(47, 105, 204, 0.5), transparent 65%),
+    radial-gradient(700px 400px at 5% 105%, rgba(35, 88, 181, 0.35), transparent 65%),
+    linear-gradient(180deg, #08142e 0%, #0c1a3a 100%);
+}
+
+/* ---- diagram ------------------------------------------------------------------------------- */
+
+.sim-svg text {
+  font-family: var(--font-sans);
+}
+
+.sim-zone {
+  fill: rgba(125, 184, 245, 0.04);
+  stroke: rgba(125, 184, 245, 0.28);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 8;
+}
+
+.sim-zone-label {
+  font-family: var(--font-mono) !important;
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  fill: rgba(125, 184, 245, 0.85);
+}
+
+.sim-edge {
+  fill: none;
+  stroke: #7db8f5;
+  stroke-opacity: 0.2;
+  stroke-width: 2;
+  stroke-linejoin: miter;
+  transition: stroke-opacity 0.4s;
+}
+
+.sim-edge-glow {
+  fill: none;
+  stroke: #7db8f5;
+  stroke-opacity: 0;
+  stroke-width: 9;
+  stroke-linejoin: miter;
+  transition: stroke-opacity 0.4s;
+}
+
+.sim-edge.lit {
+  stroke: #cfe6ff;
+  stroke-opacity: 0.95;
+  stroke-width: 2.5;
+  stroke-dasharray: 3 9;
+  animation: sim-march 1s linear infinite;
+}
+
+.sim-edge-glow.lit {
+  stroke-opacity: 0.16;
+}
+
+@keyframes sim-march {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+/* nodes */
+.sim-node {
+  cursor: pointer;
+  transition: opacity 0.5s;
+  outline: none;
+}
+
+.sim-node.dim {
+  opacity: 0.32;
+}
+
+.sim-node-body {
+  fill: #0f2554;
+  stroke: rgba(125, 184, 245, 0.45);
+  stroke-width: 2;
+  transition: stroke 0.3s, fill 0.3s;
+}
+
+.sim-node.active .sim-node-body {
+  fill: #143272;
+  stroke: #ffffff;
+  stroke-width: 2.5;
+}
+
+.sim-node:hover .sim-node-body,
+.sim-node:focus-visible .sim-node-body {
+  stroke: #ffffff;
+}
+
+.sim-node.selected .sim-node-body {
+  stroke: #7db8f5;
+  stroke-width: 3.5;
+}
+
+.sim-node-halo {
+  fill: none;
+  stroke: #7db8f5;
+  stroke-width: 2;
+  opacity: 0;
+}
+
+.sim-node.active .sim-node-halo {
+  opacity: 1;
+  animation: sim-halo 1.8s ease-out infinite;
+}
+
+@keyframes sim-halo {
+  0% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+.sim-node-halo,
+.sim-node-body {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sim-stripe-client {
+  fill: #dcefff;
+}
+.sim-stripe-edge {
+  fill: #7db8f5;
+}
+.sim-stripe-compute {
+  fill: #4f8ee8;
+}
+.sim-stripe-orchestrator {
+  fill: #5fd38d;
+}
+.sim-stripe-storage {
+  fill: #ffffff;
+}
+.sim-stripe-ai {
+  fill: #a8d4ff;
+}
+
+.sim-service {
+  font-family: var(--font-mono) !important;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  fill: #8fc2ee;
+}
+
+.sim-title {
+  font-size: 17px;
+  font-weight: 600;
+  fill: #ffffff;
+}
+
+.sim-sub {
+  font-size: 12.5px;
+  fill: #b7d3ee;
+}
+
+.sim-icon {
+  color: #cfe6ff;
+}
+
+/* building the diagram up in the first step */
+.sim-build {
+  opacity: 0;
+  animation: sim-build 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes sim-build {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sim-edge-build {
+  stroke-dasharray: 2000;
+  stroke-dashoffset: 2000;
+  animation: sim-draw 1.4s ease-out forwards;
+}
+
+@keyframes sim-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* packets */
+.sim-packet {
+  fill: #ffffff;
+  filter: url(#sim-glow);
+}
+
+.sim-packet.error {
+  fill: #ffb4b4;
+}
+
+.sim-packet.control {
+  fill: #7db8f5;
+}
+
+.sim-packet-label {
+  font-size: 14px;
+  font-weight: 600;
+  fill: #ffffff;
+  paint-order: stroke;
+  stroke: #08142e;
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.sim-packet-label.error {
+  fill: #ffd0d0;
+}
+
+/* captions that pop up next to a node */
+.sim-overlay-box {
+  fill: #ffffff;
+  animation: sim-pop 0.35s ease-out both;
+}
+.sim-overlay-box.warn {
+  fill: #ffe9a8;
+}
+.sim-overlay-box.error {
+  fill: #ffc9c9;
+}
+.sim-overlay-box.ok {
+  fill: #b6efc9;
+}
+.sim-overlay-text {
+  font-size: 13.5px;
+  font-weight: 600;
+  fill: #0c1a3a;
+  animation: sim-pop 0.35s ease-out both;
+}
+
+@keyframes sim-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---- presenter chrome ----------------------------------------------------------------------- */
+
+.sim-panel {
+  background: rgba(8, 20, 46, 0.86);
+  border: 1.5px solid rgba(125, 184, 245, 0.45);
+  box-shadow: 5px 5px 0 rgba(35, 88, 181, 0.35);
+  backdrop-filter: blur(6px);
+}
+
+.sim-chip {
+  animation: sim-pop 0.35s ease-out both;
+}
+
+.sim-btn {
+  border: 1.5px solid rgba(125, 184, 245, 0.55);
+  background: rgba(15, 37, 84, 0.9);
+  color: #e8f3fd;
+  transition: background 0.12s, transform 0.08s, border-color 0.12s;
+}
+.sim-btn:hover {
+  background: #1a4698;
+  border-color: #ffffff;
+}
+.sim-btn:active {
+  transform: translate(2px, 2px);
+}
+.sim-btn[aria-pressed="true"],
+.sim-btn.on {
+  background: #2358b5;
+  border-color: #ffffff;
+}
+
+.sim-progress {
+  background: linear-gradient(90deg, #4f8ee8, #cfe6ff);
+}
+
+.sim-drawer {
+  animation: sim-slide 0.3s ease-out both;
+}
+
+@keyframes sim-slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* A deep link that holds the animation (paused=1) shows the finished frame, with no entrance animations. */
+.sim-static .sim-build,
+.sim-static .sim-edge-build {
+  animation: none;
+}
+.sim-static .sim-build {
+  opacity: 1;
+}
+.sim-static .sim-edge-build {
+  stroke-dashoffset: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-edge.lit,
+  .sim-node.active .sim-node-halo,
+  .sim-build,
+  .sim-edge-build,
+  .sim-overlay-box,
+  .sim-overlay-text,
+  .sim-chip,
+  .sim-drawer {
+    animation: none;
+  }
+  .sim-build {
+    opacity: 1;
+  }
+  .sim-edge-build {
+    stroke-dashoffset: 0;
+  }
+}

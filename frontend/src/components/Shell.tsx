@@ -16,7 +16,12 @@ export default function Shell({ children }: { children: ReactNode }) {
               </span>
               <span className="text-base font-semibold tracking-tight">Recipe Engine</span>
             </Link>
-            <p className="label hidden text-brand-light sm:block">हिन्दी · தமிழ் · తెలుగు · മലയാളം · English</p>
+            <div className="flex items-center gap-6">
+              <p className="label hidden text-brand-light md:block">हिन्दी · தமிழ் · తెలుగు · മലയാളം · English</p>
+              <Link to="/simulator" className="label border border-brand-light/60 px-3 py-1.5 text-white hover:bg-brand">
+                How it works
+              </Link>
+            </div>
           </div>
         </header>
 
