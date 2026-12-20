@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api } from "../api/client";
 import type { LanguageOption, RecipeResponse, VideoStatus } from "../api/types";
+import { AlertIcon } from "../components/icons";
 import ProgressTimeline from "../components/ProgressTimeline";
 import RecipeView from "../components/RecipeView";
 
@@ -49,36 +50,49 @@ export default function VideoPage() {
 
   const sourceCode = video?.sourceLanguage ?? data?.sourceLanguage ?? "";
   const sourceName = languages.find((l) => l.code === sourceCode)?.name ?? sourceCode.toUpperCase();
+  const processing = video !== null && video.status !== "FAILED" && !data;
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-10">
-      <Link to="/" className="text-sm text-amber-700 underline">
+    <main className="mx-auto max-w-3xl px-4 pb-10 pt-8">
+      <Link to="/" className="inline-flex items-center gap-1 text-sm text-amber-300 hover:text-amber-200">
         ← New video
       </Link>
-      <h1 className="mt-3 text-xl font-semibold text-stone-700">{video?.filename ?? "Loading…"}</h1>
+      <p className="mt-3 break-all text-sm text-slate-400">{video?.filename ?? "Loading…"}</p>
+
+      {processing && (
+        <section className="mt-6 text-center">
+          <h1 className="font-display text-3xl text-slate-50 sm:text-4xl">Cooking up your recipe</h1>
+          <p className="mt-2 text-slate-300">This usually takes one to three minutes. You can leave this page open.</p>
+        </section>
+      )}
 
       {error && (
-        <p role="alert" className="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
-          {error}
+        <p role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-red-300/30 bg-red-500/10 px-4 py-3 text-sm text-red-100">
+          <AlertIcon className="mt-0.5 shrink-0 text-red-300" /> {error}
         </p>
       )}
 
       {video?.status === "FAILED" && (
-        <div role="alert" className="mt-4 rounded border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800">
-          <p className="font-medium">We could not finish this video.</p>
-          <p className="mt-1">
+        <div role="alert" className="glass mt-8 rounded-3xl border-red-300/30 p-6 text-red-100">
+          <p className="flex items-center gap-2 font-display text-xl text-red-50">
+            <AlertIcon className="text-red-300" /> We could not finish this video
+          </p>
+          <p className="mt-2 text-sm">
             {video.error?.message ?? "No details were recorded."}
             {video.error?.stage ? ` (during ${video.error.stage.toLowerCase().replace(/_/g, " ")})` : ""}
           </p>
-          <Link to="/" className="mt-2 inline-block underline">
+          <Link
+            to="/"
+            className="mt-4 inline-block rounded-lg bg-amber-300 px-4 py-2 text-sm font-semibold text-night-950 hover:brightness-110"
+          >
             Try another video
           </Link>
         </div>
       )}
 
-      {video && video.status !== "FAILED" && !data && <ProgressTimeline status={video.status} />}
+      {processing && <ProgressTimeline status={video.status} />}
 
-      {data && <RecipeView data={data} sourceLanguageName={sourceName} />}
+      {data && <RecipeView data={data} sourceLanguageName={sourceName} durationSec={video?.durationSec} />}
     </main>
   );
 }

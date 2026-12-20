@@ -1,1 +1,138 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+  --color-night-950: #050d1a;
+  --color-night-900: #071326;
+  --color-night-800: #0b1f3d;
+  --color-night-700: #12335c;
+  --color-frost-100: #e6f1fb;
+  --color-frost-300: #a9cdee;
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: #e2ecf7;
+  background:
+    radial-gradient(1100px 560px at 85% -8%, rgba(245, 158, 11, 0.2), transparent 60%),
+    radial-gradient(900px 520px at 8% 0%, rgba(56, 189, 248, 0.16), transparent 55%),
+    linear-gradient(180deg, #071326 0%, #0b1f3d 55%, #0e2a4f 100%);
+  background-attachment: fixed;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Devanagari", sans-serif;
+}
+
+/* Frosted glass panels */
+.glass {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(169, 205, 238, 0.18);
+  box-shadow:
+    0 10px 40px rgba(2, 8, 20, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.glass-strong {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+  border: 1px solid rgba(169, 205, 238, 0.25);
+  box-shadow:
+    0 16px 60px rgba(2, 8, 20, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.ember-glow {
+  box-shadow:
+    0 0 0 1px rgba(251, 191, 36, 0.35),
+    0 8px 30px rgba(245, 158, 11, 0.35);
+}
+
+.ember-glow:disabled {
+  box-shadow: none;
+}
+
+.text-gradient-ember {
+  background: linear-gradient(90deg, #fde68a, #fbbf24 45%, #f59e0b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Snowfall */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.snowflake {
+  position: absolute;
+  top: 0;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(200, 225, 255, 0.8);
+  animation: snowfall linear infinite;
+  will-change: transform;
+}
+
+@keyframes snowfall {
+  0% {
+    transform: translate3d(0, -8vh, 0);
+  }
+  100% {
+    transform: translate3d(var(--drift, 0px), 108vh, 0);
+  }
+}
+
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  40% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 0 14px rgba(251, 191, 36, 0);
+  }
+}
+
+.steam {
+  animation: steam 2.6s ease-in-out infinite;
+}
+
+.pulse-ring {
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .snowfall {
+    display: none;
+  }
+  .steam,
+  .pulse-ring {
+    animation: none;
+  }
+}

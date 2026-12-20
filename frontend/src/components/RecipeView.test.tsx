@@ -87,3 +87,28 @@ describe("ProgressTimeline", () => {
     expect(out).toContain("Transcribing speech");
   });
 });
+
+describe("winter theme pieces", () => {
+  it("renders decorative snow that is hidden from assistive tech", async () => {
+    const { default: Snowfall } = await import("./Snowfall");
+    const out = renderToStaticMarkup(<Snowfall />);
+    expect(out).toContain('aria-hidden="true"');
+    expect((out.match(/class="snowflake"/g) ?? []).length).toBeGreaterThan(20);
+  });
+
+  it("marks completed stages and the current stage in the progress stepper", () => {
+    const out = renderToStaticMarkup(<ProgressTimeline status="TRANSCRIBING" />);
+    expect(out).toContain("Listening in the language you chose"); // hint only for the current stage
+    expect(out).not.toContain("Spotting ingredients, utensils and actions");
+    const done = renderToStaticMarkup(<ProgressTimeline status="COMPLETED" />);
+    expect(done).not.toContain("pulse-ring"); // nothing is "in progress" once completed
+  });
+
+  it("shows stats and section navigation on the recipe", () => {
+    const withDuration = renderToStaticMarkup(<RecipeView data={data} sourceLanguageName="Hindi" durationSec={125} />);
+    expect(withDuration).toContain("2:05");
+    expect(withDuration).toContain('href="#ingredients"');
+    expect(withDuration).toContain('href="#steps"');
+    expect(withDuration).toContain('href="#transcript"');
+  });
+});

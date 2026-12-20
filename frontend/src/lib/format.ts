@@ -6,6 +6,12 @@ export function formatTime(sec: number | null | undefined): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
 export function formatRange(start: number | null, end: number | null): string {
   if (start == null && end == null) return "";
   if (start == null || end == null || formatTime(start) === formatTime(end)) return formatTime(start ?? end);

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { countReviewItems, describeQuantity, formatRange, formatTime } from "./format";
+﻿import { describe, expect, it } from "vitest";
+import { countReviewItems, describeQuantity, formatBytes, formatRange, formatTime } from "./format";
 
 describe("time formatting", () => {
   it("formats seconds as m:ss", () => {
@@ -37,3 +37,13 @@ describe("countReviewItems", () => {
     expect(countReviewItems({ ingredients: [{ needs_review: true }, { needs_review: false }], steps: [{ uncertain: true }, { uncertain: true }] })).toBe(3);
   });
 });
+
+describe("formatBytes", () => {
+  it("uses sensible units", () => {
+    expect(formatBytes(500)).toBe("1 KB");
+    expect(formatBytes(2048)).toBe("2 KB");
+    expect(formatBytes(5.5 * 1024 * 1024)).toBe("5.5 MB");
+    expect(formatBytes(1.5 * 1024 * 1024 * 1024)).toBe("1.50 GB");
+  });
+});
+
