@@ -33,6 +33,27 @@ Pass changed limits explicitly: when a parameter is not given, CloudFormation ke
 
 Limits: videos up to 12 minutes and 500 MB. Frames scale with length (about one per 15 s, between 12 and 40).
 
+### Hosting the frontend (AWS Amplify, manual deploy)
+
+Live site: `https://main.d1p37w06omsm8o.amplifyapp.com` (Amplify app `d1p37w06omsm8o`, branch `main`).
+
+The stack must allow the site's origin, in addition to local dev: pass
+`AllowedOrigins="http://localhost:5173,https://main.d1p37w06omsm8o.amplifyapp.com"` in `--parameter-overrides`.
+
+To publish a new frontend build:
+
+```
+cd frontend
+set VITE_API_BASE_URL=<ApiUrl output of the stack>
+npm run build
+python scripts/make_zip.py dist site.zip
+aws amplify create-deployment --app-id d1p37w06omsm8o --branch-name main      (returns jobId and zipUploadUrl)
+curl -X PUT -H "Content-Type: application/zip" --upload-file site.zip "<zipUploadUrl>"
+aws amplify start-deployment --app-id d1p37w06omsm8o --branch-name main --job-id <jobId>
+```
+
+The app has a rewrite rule that serves `index.html` for page routes (so refreshing `/videos/<id>` works). To switch to Git-based deploys later, connect the repository in the Amplify console; `amplify.yml` is not needed for the manual flow.
+
 ## Local development
 
 Backend (Python 3.12):

@@ -10,9 +10,10 @@ Parameters:
     Type: String
     Default: us
     Description: Cross-region inference profile prefix (us, eu, global). Nova 2 Lite requires a profile.
-  AllowedOrigin:
-    Type: String
+  AllowedOrigins:
+    Type: CommaDelimitedList
     Default: http://localhost:5173
+    Description: Comma-separated browser origins allowed to call the API and upload to S3 (the Amplify site and local dev)
   FrameCount:
     Type: Number
     Default: 12
@@ -46,7 +47,7 @@ Globals:
         BUCKET_NAME: !Ref MediaBucket
         BEDROCK_MODEL_ID: !Ref BedrockModelId
         BEDROCK_INFERENCE_GEO: !Ref BedrockInferenceGeo
-        ALLOWED_ORIGIN: !Ref AllowedOrigin
+        ALLOWED_ORIGINS: !Join [',', !Ref AllowedOrigins]
         FRAME_COUNT: !Ref FrameCount
         MAX_VIDEO_SECONDS: !Ref MaxVideoSeconds
         ESTIMATE_MISSING_QUANTITIES: !Ref EstimateMissingQuantities
@@ -74,7 +75,7 @@ Resources:
       CorsConfiguration:
         CorsRules:
           - AllowedMethods: [PUT, GET]
-            AllowedOrigins: [!Ref AllowedOrigin]
+            AllowedOrigins: !Ref AllowedOrigins
             AllowedHeaders: ['*']
             MaxAge: 3000
 
@@ -100,7 +101,7 @@ Resources:
     Type: AWS::Serverless::HttpApi
     Properties:
       CorsConfiguration:
-        AllowOrigins: [!Ref AllowedOrigin]
+        AllowOrigins: !Ref AllowedOrigins
         AllowMethods: [GET, POST, OPTIONS]
         AllowHeaders: [Content-Type]
         MaxAge: 600
